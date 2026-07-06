@@ -1,176 +1,250 @@
-# Intelligent Workflow Automation and Delay Prediction System
+# Intelligent Workflow Automation System
 
-> **MCA Final Year Project** - Christ University  
-> Full-Stack EdTech Application with Applied Machine Learning
+> Academic Service Request Workflow Automation with ML-based Delay Prediction
+
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-%23F7931E.svg?style=for-the-badge&logo=scikit-learn&logoColor=white)
+![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
 
 ## Project Overview
 
-An intelligent academic service request management system that predicts workflow delays using Machine Learning, provides real-time analytics, and identifies bottlenecks in service processing workflows.
+The Intelligent Workflow Automation System is a full-stack platform designed to manage and optimize academic service requests (e.g., certificates, hostel issues, transcripts). It serves university students and administrators, digitizing traditional paper-based workflows into trackable digital stages. What makes this project technically interesting is the integration of a Machine Learning pipeline to predict SLA delays based on historical workflow data and workload, complemented by an LLM-driven explainer utilizing the Gemini 2.0 Flash API to generate human-readable insights. The system orchestrates over 30 RESTful endpoints, handles automated ML model retraining, and scales seamlessly with Docker.
 
-### Core Features
+## Architecture Diagram
 
-- **Workflow Automation**: Manage academic service requests (certificates, hostel, IT support, etc.) through defined stages
-- **ML-Powered Delay Prediction**: Binary classification using Logistic Regression, Random Forest, Gradient Boosting, SVM, and Neural Network (MLP)
-- **Analytics Dashboard**: Real-time insights on workload distribution, processing times, and bottlenecks
-- **Proactive Alerts**: Automatically flag requests predicted to be delayed; email notifications + admin escalation
-- **Role-Based Access**: Student and Admin interfaces with distinct capabilities
+```mermaid
+graph TD
+    A[React Frontend] -->|REST API| B[FastAPI Backend]
+    B --> C[(PostgreSQL Database)]
+    B --> D[ML Prediction Service<br/>scikit-learn]
+    B --> E[Google Gemini 2.0 Flash API]
+```
 
-### Tech Stack
+## Key Features
 
-- **Frontend**: React 18 + Vite + Tailwind CSS
-- **Backend**: FastAPI (Python)
-- **Database**: PostgreSQL
-- **ML**: Python + scikit-learn (LR, RF, GB, SVM, MLP)
-- **Visualization**: Recharts
-- **Notifications**: SMTP email alerts (configurable)
-- **Deployment**: Docker + Docker Compose (local)
+* **ML Delay Prediction** — Binary classification pipeline using 5 scikit-learn models (Logistic Regression, Random Forest, Gradient Boosting, SVM, MLP) trained on workflow duration data; the best model is selected based on F1 score and served via the `/predict/delay` endpoint.
+* **LLM-Powered Insights** — Integrates with Google's Gemini 2.0 Flash API to autogenerate student-friendly explanations for predicted delays, intelligent request classification from free-text descriptions, and automated status update emails.
+* **Granular Workflow Tracking** — Detailed tracking of 6 distinct service request stages, automatically logging handler workload, transition times, and stage durations to a dedicated `workflow_logs` table for compliance and future ML feature engineering.
+* **Containerized Deployment** — Orchestrated via Docker Compose with dedicated containers for the Vite frontend, FastAPI backend, and PostgreSQL 15 database, ensuring environment consistency.
+* **Role-Based Access Control (RBAC)** — Secure authentication using JWT and bcrypt, enforcing distinct authorization scopes between `student` and `admin` roles across all backend routes.
+
+## Tech Stack
+
+| Category | Technology |
+|---|---|
+| **Frontend** | React 18, Vite, Tailwind CSS, React Router DOM, Recharts, Axios |
+| **Backend** | FastAPI, Uvicorn, Python 3 |
+| **Database** | PostgreSQL 15, SQLAlchemy 2.0, Alembic |
+| **Machine Learning** | scikit-learn, Pandas, NumPy, joblib |
+| **AI Integration** | Google Generative AI (Gemini 2.0 Flash) |
+| **Security** | python-jose (JWT), passlib (bcrypt) |
+| **DevOps** | Docker, Docker Compose |
 
 ## Project Structure
 
-```
+```text
 WorkFlow-Automation/
-├── frontend/               # React 18 + Vite + Tailwind CSS
-├── backend/                # FastAPI application
-│   ├── api/               # Route handlers (auth, requests, workflows, predictions, alerts)
-│   ├── core/              # Config, security, dependencies
-│   ├── db/                # Database models and connections
-│   ├── ml/                # ML models and pipelines
-│   ├── schemas/           # Pydantic schemas
-│   └── services/          # Business logic (notifications, alerts, LLM)
-├── data/                   # Datasets (synthetic + real)
-├── notebooks/              # Jupyter notebooks (model comparison)
-├── scripts/                # Utility scripts
-├── docs/                   # Documentation
-└── docker/                 # Docker configurations
+├── backend/                  # FastAPI Application
+│   ├── alembic/              # Database migrations
+│   ├── api/                  # API routers (auth, requests, workflows, predictions, alerts)
+│   ├── core/                 # Configuration and dependencies
+│   ├── db/                   # SQLAlchemy models and database setup
+│   ├── ml/                   # ML models, data, and training reports
+│   ├── schemas/              # Pydantic validation schemas
+│   ├── services/             # External services (LLM integration)
+│   └── main.py               # Application entry point
+├── frontend/                 # React Application
+│   ├── src/
+│   │   ├── api/              # Axios API client setup
+│   │   ├── components/       # Reusable UI components
+│   │   ├── context/          # React context providers
+│   │   └── pages/            # Application views/routes
+│   ├── package.json          # Node dependencies
+│   └── vite.config.js        # Vite bundler configuration
+├── docker/                   # Dockerfiles for frontend and backend
+└── docker-compose.yml        # Multi-container orchestration
 ```
 
-## 🚀 Quick Start
+## API Reference
 
-**Fast Track (5 minutes):**
+### Authentication (`/auth`)
 
+| Method | Endpoint | Description | Auth Required |
+|---|---|---|---|
+| POST | `/auth/register` | Register a new user | No |
+| POST | `/auth/login` | Authenticate and retrieve JWT | No |
+| GET | `/auth/me` | Get current authenticated user details | Yes |
+| PUT | `/auth/me` | Update current user details | Yes |
+| POST | `/auth/change-password` | Change user password | Yes |
+| POST | `/auth/logout` | Invalidate current session | Yes |
+| GET | `/auth/users` | List all users (Admin only) | Yes |
+| PUT | `/auth/users/{user_id}/activate` | Activate a user account | Yes |
+| PUT | `/auth/users/{user_id}/deactivate`| Deactivate a user account | Yes |
+
+### Service Requests (`/requests`)
+
+| Method | Endpoint | Description | Auth Required |
+|---|---|---|---|
+| POST | `/requests/` | Create a new service request | Yes |
+| GET | `/requests/` | List requests for user/admin | Yes |
+| GET | `/requests/statistics` | Fetch system-wide request statistics | Yes |
+| GET | `/requests/{request_id}` | Get specific request details | Yes |
+| PUT | `/requests/{request_id}` | Update request details | Yes |
+| DELETE | `/requests/{request_id}` | Delete a request | Yes |
+
+### Workflows (`/workflows`)
+
+| Method | Endpoint | Description | Auth Required |
+|---|---|---|---|
+| POST | `/workflows/{request_id}/assign` | Assign request to an admin | Yes |
+| POST | `/workflows/{request_id}/advance`| Advance request to next workflow stage | Yes |
+| POST | `/workflows/{request_id}/reject` | Reject request at current stage | Yes |
+| GET | `/workflows/{request_id}/logs` | Retrieve all workflow audit logs | Yes |
+| GET | `/workflows/{request_id}/timeline`| Get visual timeline data for request | Yes |
+| GET | `/workflows/{request_id}/transitions`| Get raw stage transition metrics | Yes |
+
+### ML Predictions (`/predict`)
+
+| Method | Endpoint | Description | Auth Required |
+|---|---|---|---|
+| POST | `/predict/delay` | Predict SLA delay probability for a request | Yes |
+| POST | `/predict/batch` | Batch delay prediction for multiple requests | Yes |
+| POST | `/predict/retrain` | Trigger retraining of ML models (Admin only) | Yes |
+| GET | `/predict/model-info` | Metadata about the currently loaded ML model | No |
+| GET | `/predict/health` | Health check for prediction service | No |
+
+### Alerts (`/alerts`)
+
+| Method | Endpoint | Description | Auth Required |
+|---|---|---|---|
+| GET | `/alerts` | Get all active system alerts | Yes |
+| POST | `/alerts/scan` | Trigger a manual SLA alert scan | Yes |
+| POST | `/alerts/{request_id}/escalate` | Escalate a delayed request | Yes |
+
+## Database Schema
+
+| Table Name | Key Columns | Relationships |
+|---|---|---|
+| **users** | `id`, `email`, `username`, `hashed_password`, `role` | 1:M with `service_requests` |
+| **service_requests** | `id`, `request_number`, `request_type`, `status`, `current_stage`, `priority` | M:1 with `users` (student & admin) |
+| **workflow_logs** | `id`, `stage`, `action`, `handler_workload`, `processing_duration` | M:1 with `service_requests` & `users` |
+| **stage_transitions** | `id`, `from_stage`, `to_stage`, `transition_duration`, `time_of_day`, `day_of_week` | M:1 with `service_requests` |
+| **ml_predictions** | `id`, `prediction_type`, `predicted_label`, `confidence_score`, `model_version` | M:1 with `service_requests` |
+
+## ML Pipeline
+
+* **Task Definition**: Binary Classification (Predicting if a service request will breach its SLA deadline).
+* **Input Features**: 19 engineered features including `request_type_encoded`, `priority`, `created_hour`, `is_weekend`, `is_peak_hour`, `handler_workload`, `sla_hours`, `stage_durations` (created, assigned, verified, approved, processed), and `total_stage_time`.
+* **Models Evaluated**: Logistic Regression, Random Forest, Gradient Boosting, Support Vector Machine (SVM), and Multi-Layer Perceptron (Neural Network).
+* **Evaluation Metrics**: Accuracy, Precision, Recall, F1 Score, ROC-AUC.
+* **Results**:
+
+| Model | Accuracy | F1 Score | ROC-AUC |
+|---|---|---|---|
+| **Logistic Regression** | 98.68% | 0.9756 | 0.9995 |
+| Random Forest | 98.68% | 0.9752 | 0.9977 |
+| Gradient Boosting | 98.25% | 0.9667 | 0.9573 |
+
+*The Logistic Regression model was selected for deployment based on the highest F1 Score. The system includes an automated retraining mechanism triggered via the `/predict/retrain` endpoint.*
+
+## Environment Variables
+
+| Variable | Description | Example |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@localhost:5432/db` |
+| `ENVIRONMENT` | Deployment environment | `development` |
+| `SECRET_KEY` | Secret key for JWT signing | `your-secret-key-here` |
+| `ALGORITHM` | JWT signing algorithm | `HS256` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration time | `30` |
+| `ALLOWED_ORIGINS` | CORS origins | `http://localhost:5173` |
+| `ML_MODEL_PATH` | Path to saved ML artifacts | `./ml/models/` |
+| `GEMINI_API_KEY` | Google Gemini API Key | `AIzaSy...` |
+| `ADMIN_EMAIL` | Seed admin email | `admin@university.edu` |
+| `ADMIN_PASSWORD` | Seed admin password | `Admin@123` |
+| `VITE_API_URL` | Frontend API Base URL | `http://localhost:8000` |
+
+## Getting Started
+
+### Prerequisites
+* Python 3.10+
+* Node.js 18+
+* PostgreSQL 15+
+* (Optional) Docker and Docker Compose
+
+### Installation
+
+**1. Clone the repository**
 ```bash
-# 1. Start backend
-cd backend
-python -m uvicorn main:app --reload --port 8000
+git clone https://github.com/your-username/WorkFlow-Automation.git
+cd WorkFlow-Automation
+```
 
-# 2. Start frontend (new terminal)
+**2. Backend Setup**
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env       # Edit the variables inside .env
+alembic upgrade head       # Run database migrations
+```
+
+**3. Frontend Setup**
+```bash
+cd ../frontend
+npm install
+```
+
+### Running Locally
+
+**Start the Backend (FastAPI):**
+```bash
+cd backend
+uvicorn main:app --reload --port 8000
+```
+
+**Start the Frontend (React/Vite):**
+```bash
 cd frontend
-npm install  # first time only
 npm run dev
 ```
 
-**Access:** http://localhost:8000/docs (API) | http://localhost:5173 (UI)
+## Docker Setup
 
-### Prerequisites
+To deploy the entire application (PostgreSQL, Backend, Frontend) via Docker Compose:
 
-- Python 3.9+
-- Node.js 18+ (Week 7+)
-- PostgreSQL 14+
-- Docker (optional, recommended)
+```bash
+docker-compose up --build -d
+```
+The application will be available at:
+* Frontend: `http://localhost:5173`
+* Backend API: `http://localhost:8000`
+* API Documentation: `http://localhost:8000/docs`
 
-### Test Credentials
+## Screenshots / Demo
 
-- **Admin**: admin@university.edu / Admin@123
-- **Student**: alice.student@university.edu / Student@123
+*(Add screenshots of the dashboard, request timeline, and LLM explanation interface here)*
 
----
+## Known Limitations
 
-## 📚 Documentation
+* Trained on synthetic workflow data; production accuracy may differ in a real university setting.
+* No rate limiting is currently implemented on the API endpoints, making it susceptible to brute force or DoS if exposed publicly without an API gateway.
+* The ML feature engineering relies on SLA utilization formulas that expect `total_stage_time` and `sla_hours` to be strictly populated; missing values are filled with zeroes which can skew predictions.
+* The frontend dashboard is not yet fully optimized for mobile viewports below 375px wide.
+* Fallback mechanisms for LLM features return static text rather than attempting an alternative model when the Gemini API is unavailable or rate-limited.
 
-| Document                                                             | Description                      |
-| -------------------------------------------------------------------- | -------------------------------- |
-| [docs/database-schema.md](docs/database-schema.md)                   | Database ERD & relationships     |
-| [docs/setup-guide.md](docs/setup-guide.md)                           | Detailed setup instructions      |
-| [backend/README.md](backend/README.md)                               | Backend architecture             |
-| [frontend/README.md](frontend/README.md)                             | React frontend (Vite + Tailwind) |
-| [notebooks/model_comparison.ipynb](notebooks/model_comparison.ipynb) | 5-model ML comparison notebook   |
+## Future Improvements
 
----
-
-## Development Roadmap
-
-✅ Week 1: Database Foundation & FastAPI Setup  
-✅ Week 2: User Management & Authentication  
-✅ Week 3: Workflow Engine & Request Management  
-✅ Week 4: Workflow Logging & Synthetic Data Generation  
-✅ Week 5: ML Model Training Pipeline (98.68% accuracy)  
-✅ Week 6: ML Prediction API + LLM Explanation (Gemini)  
-✅ Week 7: React Frontend (Vite + Tailwind, 6 pages)  
-✅ Week 8: Analytics Dashboard (Recharts, delay insights)  
-✅ Week 9: Proactive Alerts, Email Notifications, Admin Escalation  
-✅ Option A: SMTP Email Alerts + Model Retraining Endpoint  
-✅ Option C: 5-Model Comparison (SVM + MLP added) + Jupyter Notebook  
-⬜ Week 10: Testing & Documentation
-
-## Key Differentiators
-
-Unlike traditional student portals (CRUD-only systems), this project offers:
-
-- **Predictive Analytics**: Forecast delays before they happen
-- **Bottleneck Detection**: Identify congestion in workflow stages
-- **Actionable Insights**: Data-driven recommendations for workflow optimization
-- **Proactive Management**: Alert-based system with email notifications and admin escalation
-
-## ML Model Details
-
-**Task**: Binary Classification (Delayed vs On-time)
-
-**Features**:
-
-- Request type (categorical)
-- Current workflow stage
-- Time of day / Day of week
-- Handler workload
-- Historical processing duration per stage
-
-**Models Evaluated**:
-
-- Logistic Regression (baseline) — best_model.pkl
-- Random Forest (ensemble)
-- Gradient Boosting (boosted ensemble)
-- Support Vector Machine — SVM (Option C)
-- Neural Network / MLP (Option C)
-
-**Best Model**: Logistic Regression (best F1 on synthetic data)
-
-**Evaluation Metrics**:
-
-- Precision, Recall, F1-score
-- Confusion Matrix
-- ROC-AUC Curve
-
-See [notebooks/model_comparison.ipynb](notebooks/model_comparison.ipynb) for the full 5-model comparison with EDA, ROC curves, and feature importance plots.
-
----
-
-## API Endpoints (29 total)
-
-| Tag              | Count | Highlights                                                       |
-| ---------------- | ----- | ---------------------------------------------------------------- |
-| Authentication   | 10    | JWT login, register, refresh                                     |
-| Service Requests | 6     | CRUD + status transitions                                        |
-| Workflows        | 7     | Stage advance, logs, status                                      |
-| ML Predictions   | 5     | `/predict/delay`, `/batch`, `/retrain`, `/model-info`, `/health` |
-| Alerts           | 3     | `GET /alerts`, `POST /alerts/scan`, `POST /alerts/{id}/escalate` |
-| Health           | 2     | `/`, `/health`                                                   |
-
----
-
-## Contributing
-
-This is an academic project. For issues or suggestions, please contact the project author.
-
-## License
-
-MIT License - Academic Project
+* Integrate Redis caching for frequently accessed metrics (e.g., `/requests/statistics`) to reduce database load.
+* Add comprehensive unit and integration tests using `pytest` for core API endpoints and ML feature pipelines.
+* Implement WebSocket support for real-time workflow status updates on the frontend instead of relying on polling.
+* Add proper CI/CD pipelines (GitHub Actions) for automated testing and deployment to cloud providers (e.g., Render, Railway, AWS).
+* Establish a periodic cron job to automatically retrain the ML model on new data, rather than requiring manual admin triggers.
 
 ## Author
 
-**MCA Final Year Student**
-Abhishek Pandey
-Christ University  
-Academic Year: 2025-2026
-
----
-
-**Status**: Week 9 + Option A + Option C Complete ✅
+**Abhishek Pandey**  
+Software Engineer | Open Source Maintainer  
+[GitHub Profile](https://github.com/Abhishek-Pandey786)
