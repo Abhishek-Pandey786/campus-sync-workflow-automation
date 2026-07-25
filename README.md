@@ -1,4 +1,4 @@
-# Intelligent Workflow Automation System
+# CampusSync: Intelligent Workflow Automation System
 
 > Academic Service Request Workflow Automation with ML-based Delay Prediction
 
