@@ -46,7 +46,7 @@ graph TD
 ## Project Structure
 
 ```text
-WorkFlow-Automation/
+campus-sync-wokflow-automation/
 ├── backend/                  # FastAPI Application
 │   ├── api/                  # API routers (auth, requests, workflows, predictions, alerts)
 │   ├── core/                 # Configuration and dependencies
@@ -189,8 +189,8 @@ WorkFlow-Automation/
 ### Run with Docker Compose
 
 ```bash
-git clone https://github.com/your-username/WorkFlow-Automation.git
-cd WorkFlow-Automation
+git clone https://github.com/Abhishek-Pandey786/campus-sync-wokflow-automation.git
+cd campus-sync-wokflow-automation
 
 # 1. Create the backend settings file BEFORE starting anything
 cp backend/.env.example backend/.env
@@ -232,6 +232,9 @@ The password needs at least 8 characters with an uppercase letter, a lowercase l
 ```bash
 # Docker Compose (from the project root)
 docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD backend python /seed/seed_data.py
+
+# Git Bash on Windows: stop it rewriting the /seed paths
+MSYS_NO_PATHCONV=1 docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD backend python /seed/seed_data.py
 
 # Local
 cd backend && python ../scripts/seed_data.py
