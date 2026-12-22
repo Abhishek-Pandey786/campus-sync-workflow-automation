@@ -164,9 +164,7 @@ export default function DashboardPage() {
               label="Model"
               value={modelInfo?.model_type ?? "Logistic Regression"}
             />
-            <p className="text-xs text-amber-400">Offline (synthetic data, leaked features): not production performance, and not evidence that delays can be predicted at submission time.</p>
-            <Row label="Accuracy (offline, synthetic, leaked)" value="98.68%" />
-            <Row label="F1 Score (offline, synthetic, leaked)" value="97.56%" />
+            <p className="text-xs text-slate-400">Prototype model trained on synthetic data</p>
             <Row
               label="Features"
               value={modelInfo?.feature_count ?? 19}
