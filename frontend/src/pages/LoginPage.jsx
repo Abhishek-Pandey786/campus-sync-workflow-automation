@@ -26,7 +26,7 @@ function InputRow({ icon: Icon, label, type = "text", value, onChange, placehold
 }
 
 export default function LoginPage() {
-  const { login, register, isAuthenticated, loading, error } = useAuth();
+  const { login, register, clearError, isAuthenticated, loading, error } = useAuth();
 
   /* ── Role & sub-tab state ── */
   const [role, setRole] = useState("admin");       // "admin" | "student"
@@ -53,12 +53,12 @@ export default function LoginPage() {
   /* ── Handlers ── */
   const handleAdminLogin = async (e) => {
     e.preventDefault();
-    await login(adminEmail, adminPassword);
+    await login(adminEmail, adminPassword, "admin");
   };
 
   const handleStudentLogin = async (e) => {
     e.preventDefault();
-    await login(stuEmail, stuPassword);
+    await login(stuEmail, stuPassword, "student");
   };
 
   const handleRegister = async (e) => {
@@ -105,7 +105,7 @@ export default function LoginPage() {
             { key: "admin",   label: "Admin Portal",   icon: ShieldCheck },
             { key: "student", label: "Student Portal",  icon: BookOpen },
           ].map(({ key, label, icon: Icon }) => (
-            <button key={key} onClick={() => setRole(key)}
+            <button key={key} onClick={() => { setRole(key); clearError(); }}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 ${
                 role === key
                   ? key === "admin"

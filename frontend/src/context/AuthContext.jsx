@@ -21,7 +21,8 @@ export function AuthProvider({ children }) {
     setUser(userObj)
   }
 
-  const login = async (email, password) => {
+  /** portal: the tab the user signed in from, 'admin' or 'student'. UX only; the API enforces roles. */
+  const login = async (email, password, portal) => {
     setLoading(true); setError(null)
     try {
       const data = await apiLogin(email, password)
@@ -32,6 +33,12 @@ export function AuthProvider({ children }) {
         full_name: data.user?.full_name,
         username:  data.user?.username,
         role:      data.user?.role ?? data.role ?? 'student',
+      }
+      // Wrong portal: never store the token, so the user stays on the login page
+      if (userObj.role !== portal) {
+        const name = userObj.role === 'admin' ? 'Admin' : 'Student'
+        setError(`This is ${userObj.role === 'admin' ? 'an admin' : 'a student'} account. Please sign in through the ${name} Portal.`)
+        return false
       }
       persist(data.access_token, userObj)
       return true
@@ -48,7 +55,7 @@ export function AuthProvider({ children }) {
     try {
       await apiRegister({ fullName, email, password })
       // auto-login after successful registration
-      return await login(email, password)
+      return await login(email, password, 'student')
     } catch (err) {
       const detail = err.response?.data?.detail
       setError(Array.isArray(detail) ? detail[0]?.msg : (detail ?? 'Registration failed'))
@@ -57,6 +64,8 @@ export function AuthProvider({ children }) {
       setLoading(false)
     }
   }
+
+  const clearError = () => setError(null)
 
   const logout = () => {
     localStorage.removeItem('token')
@@ -68,7 +77,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       token, user, loading, error,
-      login, register, logout,
+      login, register, logout, clearError,
       isAuthenticated: !!token,
       isAdmin:   user?.role === 'admin',
       isStudent: user?.role === 'student',
