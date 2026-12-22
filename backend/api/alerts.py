@@ -10,7 +10,7 @@ from typing import Optional
 from datetime import datetime, timezone
 
 from db.database import get_db
-from db.models import ServiceRequest, RequestStatus, WorkflowStage, WorkflowLog
+from db.models import ServiceRequest, RequestStatus, WorkflowStage, WorkflowLog, UserRole
 from core.dependencies import get_current_user, require_admin
 from db.models import User
 from services.alerts_service import get_high_risk_requests, run_alert_scan
@@ -63,12 +63,14 @@ async def list_alerts(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Return all currently active requests with delay-risk ≥ threshold.
+    Return currently active requests with delay-risk ≥ threshold.
+    Admins see every request; anyone else sees only their own.
     Sorted by urgency (critical → high → medium → low).
     Requires authentication.
     """
     try:
-        return get_high_risk_requests(db)
+        student_id = None if current_user.role == UserRole.ADMIN else current_user.id
+        return get_high_risk_requests(db, student_id=student_id)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
