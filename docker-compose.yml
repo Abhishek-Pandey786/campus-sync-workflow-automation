@@ -1,9 +1,6 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
-    container_name: workflow_db
     environment:
       POSTGRES_USER: workflow_user
       POSTGRES_PASSWORD: workflow_pass
@@ -24,7 +21,6 @@ services:
     build:
       context: ./backend
       dockerfile: ../docker/Dockerfile.backend
-    container_name: workflow_backend
     environment:
       DATABASE_URL: postgresql://workflow_user:workflow_pass@postgres:5432/workflow_db
       ENVIRONMENT: development
@@ -46,7 +42,6 @@ services:
       dockerfile: ../docker/Dockerfile.frontend
       # Dev server needs Node/npm, so stop at the "build" stage (the final stage is nginx)
       target: build
-    container_name: workflow_frontend
     environment:
       VITE_API_URL: http://localhost:8000
     ports:

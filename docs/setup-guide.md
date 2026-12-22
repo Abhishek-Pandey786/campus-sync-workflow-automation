@@ -44,7 +44,7 @@ docker-compose up -d
 
 ```bash
 # Access backend container
-docker exec -it workflow_backend bash
+docker compose exec backend bash
 
 # Run migrations
 alembic upgrade head
