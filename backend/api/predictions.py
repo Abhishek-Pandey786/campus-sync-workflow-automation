@@ -25,6 +25,10 @@ FEATURE_COLUMNS_PATH = f"{MODEL_DIR}/feature_columns.pkl"
 LABEL_ENCODER_TYPE_PATH = f"{MODEL_DIR}/label_encoder_type.pkl"
 LABEL_ENCODER_STAGE_PATH = f"{MODEL_DIR}/label_encoder_stage.pkl"
 
+# SLA per request type, in hours (the values the training data was generated with)
+SLA_HOURS = {'certificate': 72, 'hostel': 48, 'it_support': 24,
+             'library': 48, 'exam': 96, 'transcript': 120}
+
 # Global model cache
 _model_cache = {}
 
@@ -96,6 +100,7 @@ class PredictionResponse(BaseModel):
     explanation: str = Field(..., description="Human-readable explanation")
     contributing_factors: list = Field(..., description="Key factors contributing to prediction")
     recommendation: str = Field(..., description="Actionable recommendation")
+    sla_breached: bool = Field(..., description="Entered stage hours exceed the SLA (a rule, not the model)")
     model_name: str = Field(..., description="Name of ML model used")
     timestamp: str = Field(..., description="Prediction timestamp")
 
@@ -121,16 +126,6 @@ def engineer_prediction_features(request: PredictionRequest, models: Dict) -> np
         Feature array ready for prediction
     """
     
-    # SLA hours mapping
-    sla_mapping = {
-        'certificate': 72,
-        'hostel': 48,
-        'it_support': 24,
-        'library': 48,
-        'exam': 96,
-        'transcript': 120
-    }
-    
     # Encode categorical variables
     try:
         request_type_encoded = models['label_encoder_type'].transform([request.request_type])[0]
@@ -150,7 +145,7 @@ def engineer_prediction_features(request: PredictionRequest, models: Dict) -> np
     is_low_priority = 1 if request.priority == 1 else 0
     high_workload = 1 if request.handler_workload > 5 else 0
     
-    sla_hours = sla_mapping.get(request.request_type, 48)
+    sla_hours = SLA_HOURS.get(request.request_type, 48)
     
     total_stage_time = (
         request.stage_created_duration +
@@ -211,9 +206,7 @@ def analyze_contributing_factors(request: PredictionRequest, prediction_score: f
         request.stage_processed_duration
     )
     
-    sla_mapping = {'certificate': 72, 'hostel': 48, 'it_support': 24, 
-                   'library': 48, 'exam': 96, 'transcript': 120}
-    sla = sla_mapping.get(request.request_type, 48)
+    sla = SLA_HOURS.get(request.request_type, 48)
     
     # For LOW delay probability - list positive factors
     if prediction_score < 0.3:
@@ -302,8 +295,24 @@ async def predict_delay(
         else:
             confidence = "low"
         
+        # A plain rule, separate from the model score. Rounded so that decimals
+        # adding up to exactly the SLA are not counted as over it.
+        sla_hours = SLA_HOURS.get(request.request_type, 48)
+        total_hours = round(
+            request.stage_created_duration + request.stage_assigned_duration +
+            request.stage_verified_duration + request.stage_approved_duration +
+            request.stage_processed_duration, 6)
+        sla_breached = total_hours > sla_hours
+        # The model can still say "on time" here; its usual text would then
+        # contradict the breach, so use fixed wording instead.
+        breach_missed = sla_breached and not is_likely_delayed
+        
         # Generate explanation using LLM
-        explanation = await explain_delay_prediction(
+        explanation = (
+            f"The stage durations entered total {total_hours:g} hours, over the {sla_hours}-hour SLA. "
+            f"The model's {prediction_score:.0%} delay probability is a separate statistical estimate "
+            "and does not change that."
+        ) if breach_missed else await explain_delay_prediction(
             request_type=request.request_type,
             priority=request.priority,
             prediction_score=prediction_score,
@@ -311,8 +320,7 @@ async def predict_delay(
                 'created_hour': request.created_hour,
                 'created_day_of_week': request.created_day_of_week,
                 'handler_workload': request.handler_workload,
-                'sla_hours': {'certificate': 72, 'hostel': 48, 'it_support': 24, 
-                             'library': 48, 'exam': 96, 'transcript': 120}.get(request.request_type, 48)
+                'sla_hours': sla_hours
             }
         )
         
@@ -320,7 +328,10 @@ async def predict_delay(
         factors = analyze_contributing_factors(request, prediction_score)
         
         # Generate recommendation
-        recommendation = generate_recommendation(request, prediction_score)
+        recommendation = (
+            "This request is already over its SLA. Follow up with the admin office."
+            if breach_missed else generate_recommendation(request, prediction_score)
+        )
         
         # Get model name
         model_name = type(models['model']).__name__
@@ -332,6 +343,7 @@ async def predict_delay(
             explanation=explanation,
             contributing_factors=factors,
             recommendation=recommendation,
+            sla_breached=sla_breached,
             model_name=model_name,
             timestamp=datetime.now().isoformat()
         )

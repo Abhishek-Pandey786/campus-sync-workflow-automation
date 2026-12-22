@@ -284,6 +284,8 @@ Public endpoint — metadata about the loaded model.
 
 ---
 
+`sla_breached` in the response is `true` when the five stage durations add up to more than the request type's SLA. It is a fixed rule, separate from the model's `prediction_score`.
+
 ### POST `/predict/batch`
 Predict for several requests at once. 🔒 **Auth Required**
 

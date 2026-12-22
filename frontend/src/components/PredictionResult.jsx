@@ -63,7 +63,7 @@ export default function PredictionResult({ result }) {
           className={`card bg-gradient-to-br ${cfg.bg} flex flex-col items-center justify-center py-6 ${cfg.glow}`}
         >
           <p className="text-xs text-slate-400 mb-3 font-medium">
-            Delay Probability
+            {result.sla_breached ? "Model's delay probability" : "Delay Probability"}
           </p>
           <div className="relative w-32 h-32">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
@@ -97,11 +97,15 @@ export default function PredictionResult({ result }) {
 
         {/* Status */}
         <div className="card flex flex-col items-center justify-center py-6">
-          <p className="text-xs text-slate-400 mb-3 font-medium">Status</p>
+          <p className="text-xs text-slate-400 mb-3 font-medium">
+            {result.sla_breached ? "Model estimate" : "Status"}
+          </p>
           <div
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold ${
               result.is_likely_delayed
                 ? "bg-red-500/15 text-red-400 border border-red-500/20"
+                : result.sla_breached
+                ? "bg-slate-500/15 text-slate-300 border border-slate-500/20"
                 : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/20"
             }`}
           >

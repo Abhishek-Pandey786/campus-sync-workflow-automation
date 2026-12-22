@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PredictionResult from "../components/PredictionResult";
 import { predictDelay } from "../api/predictions";
 import {
@@ -49,13 +49,25 @@ export default function PredictionsPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const set = (key, val) => setForm((f) => ({ ...f, [key]: val }));
+  // Bumped on every input change, so a reply for old inputs is never shown
+  const inputVersion = useRef(0);
+  const clearResult = () => {
+    inputVersion.current += 1;
+    setResult(null);
+    setError(null);
+  };
+
+  const set = (key, val) => {
+    setForm((f) => ({ ...f, [key]: val }));
+    clearResult();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
     setResult(null);
+    const version = inputVersion.current;
     try {
       const payload = {
         ...form,
@@ -70,7 +82,9 @@ export default function PredictionsPage() {
         stage_processed_duration: Number(form.stage_processed_duration),
       };
       const data = await predictDelay(payload);
-      setResult(data);
+      if (version === inputVersion.current) {
+        setResult({ ...data });
+      }
     } catch (err) {
       const status = err.response?.status;
       if (status === 503) {
@@ -132,7 +146,7 @@ export default function PredictionsPage() {
       },
     };
     setForm(presets[preset]);
-    setResult(null);
+    clearResult();
   };
 
   return (
@@ -314,7 +328,7 @@ export default function PredictionsPage() {
                   <input
                     type="number"
                     min="0"
-                    step="0.5"
+                    step="any"
                     value={form[key]}
                     onChange={(e) => set(key, e.target.value)}
                     className="input-field w-28"
@@ -374,6 +388,23 @@ export default function PredictionsPage() {
       </form>
 
       {/* Results */}
+      {result?.sla_breached && (
+        <div
+          role="alert"
+          className="mt-6 bg-red-500/15 border border-red-500/40 text-red-300 rounded-xl px-4 py-3 flex items-start gap-3"
+        >
+          <TriangleAlert className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">Already over SLA</p>
+            <p className="text-sm">
+              The stage durations you entered add up to more than the SLA for
+              this request type. This is a fixed rule. The model&apos;s estimate
+              below is separate.
+            </p>
+          </div>
+        </div>
+      )}
+
       <PredictionResult result={result} />
     </div>
   );
