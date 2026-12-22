@@ -139,7 +139,9 @@ WorkFlow-Automation/
 * **Input Features**: 19 engineered features including `request_type_encoded`, `priority`, `created_hour`, `is_weekend`, `is_peak_hour`, `handler_workload`, `sla_hours`, `stage_durations` (created, assigned, verified, approved, processed), and `total_stage_time`.
 * **Models Evaluated**: Logistic Regression, Random Forest, Gradient Boosting, Support Vector Machine (SVM), and Multi-Layer Perceptron (Neural Network).
 * **Evaluation Metrics**: Accuracy, Precision, Recall, F1 Score, ROC-AUC.
-* **Results**:
+* **Results** (offline, synthetic data, leaked features):
+
+> **Read this before the numbers.** Prototype trained on 1,200 synthetic requests. The offline test figures (accuracy 98.68%, F1 0.976) are inflated by target leakage: the label is total duration > SLA, and the features include SLA hours, the stage durations and their sum; handler workload was also generated from the outcome. They are not production performance and do not show that delays can be predicted at submission time.
 
 | Model | Accuracy | F1 Score | ROC-AUC |
 |---|---|---|---|
@@ -258,7 +260,7 @@ The application will be available at:
 
 ## Known Limitations
 
-* Trained on synthetic workflow data; production accuracy may differ in a real university setting.
+* Prototype trained on 1,200 synthetic requests. The offline test figures (accuracy 98.68%, F1 0.976) are inflated by target leakage: the label is total duration > SLA, and the features include SLA hours, the stage durations and their sum; handler workload was also generated from the outcome. They are not production performance and do not show that delays can be predicted at submission time.
 * No rate limiting is currently implemented on the API endpoints, making it susceptible to brute force or DoS if exposed publicly without an API gateway.
 * The ML feature engineering relies on SLA utilization formulas that expect `total_stage_time` and `sla_hours` to be strictly populated; missing values are filled with zeroes which can skew predictions.
 * The frontend dashboard is not yet fully optimized for mobile viewports below 375px wide.

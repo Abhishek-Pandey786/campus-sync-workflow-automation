@@ -78,7 +78,7 @@ The model was trained on exactly **19 features**. The same 19 features must be c
 | 18 | `total_stage_time` | Float | Sum of all 5 stage durations |
 | 19 | `sla_utilization` | Float | `total_stage_time / sla_hours` (ratio of time used) |
 
-> **Critical:** Features 13–19 are the strongest predictors. The model learned that when `sla_utilization` approaches or exceeds 1.0, a delay is near-certain.
+> **Target leakage:** features 13 onwards are only known after the work has happened, and they largely determine the label. The model is mostly recovering the labelling rule, not forecasting.
 
 ---
 
@@ -110,7 +110,9 @@ The `load_models()` function auto-detects the model type and sets `needs_scaling
 
 **Script:** `scripts/train_models.py`
 
-Three algorithms were trained and evaluated on an 80/20 train-test split (random state = 42):
+Three algorithms were trained and evaluated on an 80/20 train-test split (random state = 42).
+
+> **Read this before the numbers.** Prototype trained on 1,200 synthetic requests. The offline test figures (accuracy 98.68%, F1 0.976) are inflated by target leakage: the label is total duration > SLA, and the features include SLA hours, the stage durations and their sum; handler workload was also generated from the outcome. They are not production performance and do not show that delays can be predicted at submission time.
 
 | Model | Accuracy | Precision | Recall | F1 Score | ROC-AUC |
 |-------|----------|-----------|--------|----------|---------|
@@ -120,10 +122,7 @@ Three algorithms were trained and evaluated on an 80/20 train-test split (random
 
 **Winner Selection Criterion:** Highest **F1 Score** — which balances both precision (avoiding false alarms) and recall (not missing real delays).
 
-**Why Logistic Regression Won:**
-- Highest recall (98.36%) means it misses the fewest real delay cases — critical for a risk-management system.
-- Extraordinary ROC-AUC of 99.95% means the model is almost perfectly separating "on-time" from "delayed" cases.
-- Simpler model = faster inference, better explainability for the LLM layer.
+**Reading the result:** Logistic Regression has the highest F1 of the three. Because of the leakage above, the near-perfect scores say little about which model would do better on information available at submission time.
 
 **Confusion Matrix (Logistic Regression on test set):**
 ```
@@ -131,7 +130,7 @@ Three algorithms were trained and evaluated on an 80/20 train-test split (random
 Actual: On-Time       165                  2
 Actual: Delayed         1                 60
 ```
-Only 3 misclassifications out of 228 test samples.
+Only 3 misclassifications out of 228 test samples (offline, synthetic data, leaked features).
 
 ---
 

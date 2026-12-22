@@ -40,5 +40,5 @@ python ../scripts/seed_data.py
 
 ✅ seed_data.py — seeds demo users and 10 sample requests  
 ✅ generate_synthetic_data.py — creates ML training dataset  
-✅ train_models.py — trains 5 models, saves best (LR at 98.68%)  
+✅ train_models.py — trains 5 models on synthetic data and saves the best (see the metric caveat in the root README)  
 ✅ evaluate_model.py — generates metrics report

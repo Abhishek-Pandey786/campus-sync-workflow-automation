@@ -69,7 +69,7 @@ Once running, visit:
 ✅ Authentication + JWT (Week 2)  
 ✅ Request management (Week 3)  
 ✅ Workflow state machine (Week 3)  
-✅ ML pipeline — 5 models, 98.68% accuracy (Weeks 5–7)  
+✅ ML pipeline — prototype on synthetic data (see the metric caveat in the root README)  
 ✅ LLM integration — Google Gemini (Week 6)  
 ✅ Analytics endpoints (Week 8)  
 ✅ Proactive alerts + email notifications (Week 9 + Option A)
