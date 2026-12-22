@@ -30,7 +30,6 @@ Register a new user account.
 | `password` | string | ✅ | Min 8 chars, must include uppercase, lowercase, digit |
 | `full_name` | string | ✅ | User's full name |
 | `username` | string | ✅ | Unique username |
-| `role` | string | ✅ | `"student"` or `"admin"` |
 
 **Response:** `201 Created` — UserResponse object  
 **Errors:** `400` Email/username already exists

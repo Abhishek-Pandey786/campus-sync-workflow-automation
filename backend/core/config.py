@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     
     # Admin Configuration
     ADMIN_EMAIL: str = Field(default="admin@university.edu")
-    ADMIN_PASSWORD: str = Field(default="Admin@123")
+    ADMIN_PASSWORD: Optional[str] = Field(default=None)  # read by create_admin.py
     
     # Logging
     LOG_LEVEL: str = Field(default="INFO")

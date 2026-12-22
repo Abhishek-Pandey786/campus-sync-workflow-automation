@@ -199,17 +199,9 @@ psql -U workflow_user -d workflow_db -h localhost
 
 ---
 
-## Testing Credentials
+## Accounts
 
-**Admin Account:**
-
-- Email: admin@university.edu
-- Password: Admin@123
-
-**Student Account:**
-
-- Email: alice.student@university.edu
-- Password: Student@123
+Public registration only creates students. Create an admin with `create_admin.py` (see "Creating the first admin" in the root README).
 
 ---
 

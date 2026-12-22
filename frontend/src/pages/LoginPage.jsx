@@ -32,9 +32,9 @@ export default function LoginPage() {
   const [role, setRole] = useState("admin");       // "admin" | "student"
   const [studentTab, setStudentTab] = useState("login"); // "login" | "register"
 
-  /* ── Admin fields (prefilled for demo) ── */
-  const [adminEmail, setAdminEmail]       = useState("admin@university.edu");
-  const [adminPassword, setAdminPassword] = useState("Admin@123");
+  /* ── Admin fields ── */
+  const [adminEmail, setAdminEmail]       = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
 
   /* ── Student Sign-In fields ── */
   const [stuEmail, setStuEmail]       = useState("");
@@ -157,9 +157,6 @@ export default function LoginPage() {
                 </button>
               </form>
 
-              <div className="mt-5 pt-5 border-t border-white/[0.06] text-xs text-slate-500 text-center">
-                Demo: <span className="text-slate-400">admin@university.edu</span> / <span className="text-slate-400">Admin@123</span>
-              </div>
             </div>
           )}
 

@@ -61,7 +61,7 @@ def client():
 
 ADMIN_DATA = {
     "email": "admin@university.edu",
-    "password": "Admin@123",
+    "password": "TestAdminPw1x",
     "full_name": "Test Admin",
     "username": "testadmin",
     "role": "admin",
@@ -69,7 +69,7 @@ ADMIN_DATA = {
 
 STUDENT_DATA = {
     "email": "student@university.edu",
-    "password": "Student@123",
+    "password": "TestStudentPw1x",
     "full_name": "Test Student",
     "username": "teststudent",
     "role": "student",

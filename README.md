@@ -161,8 +161,8 @@ WorkFlow-Automation/
 | `ALLOWED_ORIGINS` | CORS origins | `http://localhost:5173` |
 | `ML_MODEL_PATH` | Path to saved ML artifacts | `./ml/models/` |
 | `GEMINI_API_KEY` | Google Gemini API Key | `AIzaSy...` |
-| `ADMIN_EMAIL` | Seed admin email | `admin@university.edu` |
-| `ADMIN_PASSWORD` | Seed admin password | `Admin@123` |
+| `ADMIN_EMAIL` | Email used by `create_admin.py` | `admin@example.com` |
+| `ADMIN_PASSWORD` | Password used by `create_admin.py` (choose your own) | `<your-admin-password>` |
 | `VITE_API_URL` | Frontend API Base URL | `http://localhost:8000` |
 
 ## Getting Started
@@ -196,6 +196,20 @@ alembic upgrade head       # Run database migrations
 cd ../frontend
 npm install
 ```
+
+### Creating the first admin
+
+Public registration always creates a student. Create an admin with `backend/create_admin.py`, which reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` (optionally `ADMIN_USERNAME`, `ADMIN_FULL_NAME`) from the environment. It is safe to run again, and promotes an existing account with the same email.
+
+```bash
+# Docker Compose (export the two variables in your shell first)
+docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD backend python create_admin.py
+
+# Local backend (from the backend directory, with the two variables set)
+python create_admin.py
+```
+
+The password needs at least 8 characters with an uppercase letter, a lowercase letter and a digit. Older versions of this repository shipped a default admin password; it is in git history, so treat it as public and never reuse it.
 
 ### Running Locally
 

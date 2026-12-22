@@ -14,8 +14,7 @@ export const register = async ({ fullName, email, password }) => {
   const response = await client.post('/auth/register', {
     full_name: fullName,
     email,
-    password,
-    role: 'student'   // students self-register; admins are created manually
+    password
   })
   return response.data
 }

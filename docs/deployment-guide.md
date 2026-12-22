@@ -94,12 +94,10 @@ The frontend will be available at: `http://localhost:5173`
 
 ---
 
-### 5. Demo Credentials
+### 5. Accounts
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | `admin@university.edu` | `Admin@123` |
-| Student | Register a new account via the Student Portal on the login page |
+Public registration only creates students. Create an admin with `create_admin.py` (see "Creating the first admin" in the root README).
+Students register through the Student Portal on the login page.
 
 ---
 

@@ -40,9 +40,6 @@ npm run build
 - **Axios** — HTTP client with JWT interceptor
 - **Recharts** — React-native charting library
 
-## Demo Credentials
+## Accounts
 
-```
-Email:    admin@university.edu
-Password: Admin@123
-```
+Public registration only creates students. Create an admin with `create_admin.py` (see "Creating the first admin" in the root README).

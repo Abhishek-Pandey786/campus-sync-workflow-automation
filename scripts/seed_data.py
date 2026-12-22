@@ -5,6 +5,7 @@ Populates database with initial test data for development
 
 import sys
 import os
+import secrets
 
 # Add backend directory to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,6 +29,12 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
+# Demo passwords come from the environment. If unset, a random one is used and
+# never printed, so those accounts exist but cannot be logged into.
+ADMIN_PW = os.environ.get("SEED_ADMIN_PASSWORD") or secrets.token_urlsafe(24)
+STUDENT_PW = os.environ.get("SEED_STUDENT_PASSWORD") or secrets.token_urlsafe(24)
+
+
 def seed_users(db: Session):
     """Create initial users (students and admins)"""
     print("🌱 Seeding users...")
@@ -37,7 +44,7 @@ def seed_users(db: Session):
         User(
             email="admin@university.edu",
             username="admin",
-            hashed_password=hash_password("Admin@123"),
+            hashed_password=hash_password(ADMIN_PW),
             full_name="System Administrator",
             role=UserRole.ADMIN,
             is_active=True
@@ -45,7 +52,7 @@ def seed_users(db: Session):
         User(
             email="john.admin@university.edu",
             username="john_admin",
-            hashed_password=hash_password("Admin@123"),
+            hashed_password=hash_password(ADMIN_PW),
             full_name="John Admin",
             role=UserRole.ADMIN,
             is_active=True
@@ -53,7 +60,7 @@ def seed_users(db: Session):
         User(
             email="sarah.admin@university.edu",
             username="sarah_admin",
-            hashed_password=hash_password("Admin@123"),
+            hashed_password=hash_password(ADMIN_PW),
             full_name="Sarah Admin",
             role=UserRole.ADMIN,
             is_active=True
@@ -63,7 +70,7 @@ def seed_users(db: Session):
         User(
             email="alice.student@university.edu",
             username="alice_student",
-            hashed_password=hash_password("Student@123"),
+            hashed_password=hash_password(STUDENT_PW),
             full_name="Alice Johnson",
             role=UserRole.STUDENT,
             is_active=True
@@ -71,7 +78,7 @@ def seed_users(db: Session):
         User(
             email="bob.student@university.edu",
             username="bob_student",
-            hashed_password=hash_password("Student@123"),
+            hashed_password=hash_password(STUDENT_PW),
             full_name="Bob Smith",
             role=UserRole.STUDENT,
             is_active=True
@@ -79,7 +86,7 @@ def seed_users(db: Session):
         User(
             email="charlie.student@university.edu",
             username="charlie_student",
-            hashed_password=hash_password("Student@123"),
+            hashed_password=hash_password(STUDENT_PW),
             full_name="Charlie Brown",
             role=UserRole.STUDENT,
             is_active=True
@@ -87,7 +94,7 @@ def seed_users(db: Session):
         User(
             email="diana.student@university.edu",
             username="diana_student",
-            hashed_password=hash_password("Student@123"),
+            hashed_password=hash_password(STUDENT_PW),
             full_name="Diana Prince",
             role=UserRole.STUDENT,
             is_active=True
@@ -337,8 +344,8 @@ def main():
         print(f"   • Workflow Logs: {db.query(WorkflowLog).count()}")
         print(f"   • Stage Transitions: {db.query(StageTransition).count()}")
         print("\n🔑 Login Credentials:")
-        print("   Admin: admin@university.edu / Admin@123")
-        print("   Student: alice.student@university.edu / Student@123")
+        print("   Admin: admin@university.edu (password: SEED_ADMIN_PASSWORD)")
+        print("   Student: alice.student@university.edu (password: SEED_STUDENT_PASSWORD)")
         print()
         
     except Exception as e:
