@@ -175,6 +175,7 @@ WorkFlow-Automation/
 | `ML_MODEL_PATH` | Path to saved ML artifacts | `./ml/models/` |
 | `GEMINI_API_KEY` | Optional Google Gemini API key | `<your-key>` |
 | `GEMINI_MODEL` | Gemini model for explanations; set one your key can use | default in `core/config.py` |
+| `LLM_TIMEOUT_SECONDS` | longest wait for Gemini before the fallback text is used | `12` |
 | `ADMIN_EMAIL` | Email used by `create_admin.py` | `admin@example.com` |
 | `ADMIN_PASSWORD` | Password used by `create_admin.py` (choose your own) | `<your-admin-password>` |
 | `VITE_API_URL` | Frontend API base URL | `http://localhost:8000` |

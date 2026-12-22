@@ -3,6 +3,8 @@ LLM Service using Google Gemini (model set by GEMINI_MODEL)
 Provides intelligent explanations and text generation for ML predictions
 """
 
+import asyncio
+import json
 import logging
 import os
 from typing import Dict, Optional
@@ -32,7 +34,29 @@ except Exception as e:
     logger.warning("Could not initialize Gemini (%s); using fallback mode", type(e).__name__)
 
 
-def explain_delay_prediction(
+async def _generate(prompt: str) -> Optional[str]:
+    """
+    Call Gemini without blocking the event loop, for at most
+    LLM_TIMEOUT_SECONDS. Returns None if the caller should use its fallback.
+
+    The limit is enforced here rather than with the SDK's HttpOptions.timeout,
+    which is also sent to the API as a server deadline and rejected below 10s.
+    Warnings must not include the prompt, the key or the error message.
+    """
+    try:
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt),
+            timeout=settings.LLM_TIMEOUT_SECONDS,
+        )
+        return response.text.strip()
+    except asyncio.TimeoutError:
+        logger.warning("LLM call timed out after %ss; using fallback", settings.LLM_TIMEOUT_SECONDS)
+    except Exception as e:
+        logger.warning("LLM call failed (%s %s); using fallback", type(e).__name__, getattr(e, "code", ""))
+    return None
+
+
+async def explain_delay_prediction(
     request_type: str,
     priority: int,
     prediction_score: float,
@@ -80,15 +104,13 @@ Provide a concise 2-3 sentence explanation:
 
 Keep it professional, student-friendly, and under 100 words."""
 
-    try:
-        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
-        return response.text.strip()
-    except Exception as e:
-        logger.warning("LLM generation failed: %s %s", type(e).__name__, getattr(e, "code", ""))
+    text = await _generate(prompt)
+    if text is None:
         return generate_fallback_explanation(request_type, prediction_score, features)
+    return text
 
 
-def generate_status_update(
+async def generate_status_update(
     request_type: str,
     current_stage: str,
     new_stage: str,
@@ -125,14 +147,13 @@ Requirements:
 
 Write the email body:"""
 
-    try:
-        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
-        return response.text.strip()
-    except Exception as e:
+    text = await _generate(prompt)
+    if text is None:
         return f"Your {request_type} request has been moved to {new_stage} stage. We'll update you once processing is complete."
+    return text
 
 
-def classify_request_from_description(description: str) -> Dict[str, any]:
+async def classify_request_from_description(description: str) -> Dict[str, any]:
     """
     Auto-classify request type and priority from free-text description
     
@@ -163,30 +184,31 @@ Extract:
 Output ONLY valid JSON:
 {{"request_type": "...", "priority": ..., "confidence": "...", "reasoning": "brief reason"}}"""
 
+    failed = {
+        "request_type": "certificate",
+        "priority": 2,
+        "confidence": "low",
+        "reasoning": "Classification failed"
+    }
+
+    text = await _generate(prompt)
+    if text is None:
+        return failed
+
+    # Remove markdown code blocks if present
+    if '```json' in text:
+        text = text.split('```json')[1].split('```')[0].strip()
+    elif '```' in text:
+        text = text.split('```')[1].split('```')[0].strip()
+
     try:
-        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
-        import json
-        
-        # Extract JSON from response
-        text = response.text.strip()
-        
-        # Remove markdown code blocks if present
-        if '```json' in text:
-            text = text.split('```json')[1].split('```')[0].strip()
-        elif '```' in text:
-            text = text.split('```')[1].split('```')[0].strip()
-        
         return json.loads(text)
-    except Exception as e:
-        return {
-            "request_type": "certificate",
-            "priority": 2,
-            "confidence": "low",
-            "reasoning": f"Classification failed: {str(e)}"
-        }
+    except ValueError:
+        logger.warning("LLM classification was not valid JSON; using fallback")
+        return failed
 
 
-def generate_rejection_reason(
+async def generate_rejection_reason(
     request_type: str,
     stage: str,
     admin_notes: Optional[str] = None
@@ -218,11 +240,10 @@ Requirements:
 
 Write the message:"""
 
-    try:
-        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
-        return response.text.strip()
-    except Exception as e:
+    text = await _generate(prompt)
+    if text is None:
         return f"Your {request_type} request has been rejected at {stage} stage. Please review the requirements and resubmit with necessary corrections."
+    return text
 
 
 def generate_fallback_explanation(request_type: str, probability: float, features: Dict) -> str:
@@ -322,7 +343,7 @@ def test_llm_service():
     # Test delay explanation
     print("1. Testing Delay Explanation:")
     print("-" * 70)
-    explanation = explain_delay_prediction(
+    explanation = asyncio.run(explain_delay_prediction(
         request_type="certificate",
         priority=2,
         prediction_score=0.75,
@@ -332,15 +353,15 @@ def test_llm_service():
             'handler_workload': 7,
             'sla_hours': 72
         }
-    )
+    ))
     print(explanation)
     
     # Test classification
     print("\n2. Testing Request Classification:")
     print("-" * 70)
-    classification = classify_request_from_description(
+    classification = asyncio.run(classify_request_from_description(
         "I urgently need my degree certificate for job application by next week"
-    )
+    ))
     print(f"Type: {classification['request_type']}")
     print(f"Priority: {classification['priority']}")
     print(f"Confidence: {classification['confidence']}")

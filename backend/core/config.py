@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     # Google Gemini LLM
     GEMINI_API_KEY: Optional[str] = Field(default=None)
     GEMINI_MODEL: str = Field(default="gemini-3.8-flash")
+    LLM_TIMEOUT_SECONDS: float = Field(default=12, gt=0)  # then fallback text
 
     # SMTP / Email Alerts (Option A)
     SMTP_HOST: str = Field(default="smtp.gmail.com")

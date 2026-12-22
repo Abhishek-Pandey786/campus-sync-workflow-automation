@@ -303,7 +303,7 @@ async def predict_delay(
             confidence = "low"
         
         # Generate explanation using LLM
-        explanation = explain_delay_prediction(
+        explanation = await explain_delay_prediction(
             request_type=request.request_type,
             priority=request.priority,
             prediction_score=prediction_score,
