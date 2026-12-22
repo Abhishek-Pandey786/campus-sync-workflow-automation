@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, and_, or_
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 from core.dependencies import get_db, get_current_user, require_admin
+from core.time import as_utc
 from db.models import User, ServiceRequest, WorkflowLog, StageTransition, UserRole, RequestStatus, WorkflowStage
 from schemas.request import (
     ServiceRequestCreate,
@@ -79,7 +80,7 @@ async def create_service_request(
     db.add(log)
     
     # Create initial stage transition
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     transition = StageTransition(
         service_request_id=new_request.id,
         from_stage=None,
@@ -171,7 +172,7 @@ async def get_request_statistics(
     avg_completion_time = None
     if completed_requests:
         total_hours = sum(
-            (req.completed_at - req.created_at).total_seconds() / 3600
+            (as_utc(req.completed_at) - as_utc(req.created_at)).total_seconds() / 3600
             for req in completed_requests
         )
         avg_completion_time = total_hours / len(completed_requests)
