@@ -1,11 +1,13 @@
 """
-LLM Service using Google Gemini 2.0 Flash
+LLM Service using Google Gemini (model set by GEMINI_MODEL)
 Provides intelligent explanations and text generation for ML predictions
 """
 
 import os
 from typing import Dict, Optional
 from dotenv import load_dotenv
+
+from core.config import settings
 
 # Load environment variables
 load_dotenv()
@@ -75,7 +77,7 @@ Provide a concise 2-3 sentence explanation:
 Keep it professional, student-friendly, and under 100 words."""
 
     try:
-        response = client.models.generate_content(model='gemini-2.0-flash', contents=prompt)
+        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
         return response.text.strip()
     except Exception as e:
         print(f"⚠️  LLM generation failed: {e}")
@@ -120,7 +122,7 @@ Requirements:
 Write the email body:"""
 
     try:
-        response = client.models.generate_content(model='gemini-2.0-flash', contents=prompt)
+        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
         return response.text.strip()
     except Exception as e:
         return f"Your {request_type} request has been moved to {new_stage} stage. We'll update you once processing is complete."
@@ -158,7 +160,7 @@ Output ONLY valid JSON:
 {{"request_type": "...", "priority": ..., "confidence": "...", "reasoning": "brief reason"}}"""
 
     try:
-        response = client.models.generate_content(model='gemini-2.0-flash', contents=prompt)
+        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
         import json
         
         # Extract JSON from response
@@ -213,7 +215,7 @@ Requirements:
 Write the message:"""
 
     try:
-        response = client.models.generate_content(model='gemini-2.0-flash', contents=prompt)
+        response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
         return response.text.strip()
     except Exception as e:
         return f"Your {request_type} request has been rejected at {stage} stage. Please review the requirements and resubmit with necessary corrections."

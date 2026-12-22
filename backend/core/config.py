@@ -47,6 +47,7 @@ class Settings(BaseSettings):
 
     # Google Gemini LLM
     GEMINI_API_KEY: Optional[str] = Field(default=None)
+    GEMINI_MODEL: str = Field(default="gemini-2.0-flash")
 
     # SMTP / Email Alerts (Option A)
     SMTP_HOST: str = Field(default="smtp.gmail.com")

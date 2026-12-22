@@ -161,6 +161,7 @@ WorkFlow-Automation/
 | `ALLOWED_ORIGINS` | CORS origins | `http://localhost:5173` |
 | `ML_MODEL_PATH` | Path to saved ML artifacts | `./ml/models/` |
 | `GEMINI_API_KEY` | Google Gemini API Key | `AIzaSy...` |
+| `GEMINI_MODEL` | Gemini model used for explanations | `gemini-2.0-flash` |
 | `ADMIN_EMAIL` | Email used by `create_admin.py` | `admin@example.com` |
 | `ADMIN_PASSWORD` | Password used by `create_admin.py` (choose your own) | `<your-admin-password>` |
 | `VITE_API_URL` | Frontend API Base URL | `http://localhost:8000` |
