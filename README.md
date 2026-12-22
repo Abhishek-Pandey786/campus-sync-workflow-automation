@@ -211,6 +211,18 @@ python create_admin.py
 
 The password needs at least 8 characters with an uppercase letter, a lowercase letter and a digit. Older versions of this repository shipped a default admin password; it is in git history, so treat it as public and never reuse it.
 
+### Demo data (optional)
+
+`scripts/seed_data.py` adds demo users and requests. Set `SEED_ADMIN_PASSWORD` and `SEED_STUDENT_PASSWORD` in your shell to be able to log in as them; if unset, random passwords are used and never printed. If the database already has data it asks before **deleting all of it**.
+
+```bash
+# Docker Compose (from the project root)
+docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD backend python /seed/seed_data.py
+
+# Local
+cd backend && python ../scripts/seed_data.py
+```
+
 ### Running Locally
 
 **Start the Backend (FastAPI):**

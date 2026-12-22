@@ -236,7 +236,7 @@ google-generativeai # Google Gemini LLM API
 
 ### Database errors
 - Delete `backend/workflow_test.db` and re-run the seed script to reset from scratch
-- Re-seed: `python scripts/seed_data.py` (from project root with venv active)
+- Re-seed: `python ../scripts/seed_data.py` (from `backend/` with the venv active)
 
 ### Docker build failures
 - Ensure Docker Desktop is running

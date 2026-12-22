@@ -38,7 +38,7 @@ python ../scripts/seed_data.py
 
 ## Current Status
 
-✅ seed_data.py — seeds 1,201 synthetic requests  
+✅ seed_data.py — seeds demo users and 10 sample requests  
 ✅ generate_synthetic_data.py — creates ML training dataset  
 ✅ train_models.py — trains 5 models, saves best (LR at 98.68%)  
 ✅ evaluate_model.py — generates metrics report
