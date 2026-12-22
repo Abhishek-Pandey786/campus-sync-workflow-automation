@@ -9,6 +9,8 @@ from sqlalchemy import func, and_, or_
 from typing import List, Optional
 from datetime import datetime, timezone
 
+import logging
+
 from core.dependencies import get_db, get_current_user, require_admin
 from core.time import as_utc
 from db.models import User, ServiceRequest, WorkflowLog, StageTransition, UserRole, RequestStatus, WorkflowStage
@@ -22,6 +24,8 @@ from schemas.request import (
 )
 
 router = APIRouter()
+# uvicorn's logger, so INFO lines are actually emitted by the running server
+logger = logging.getLogger("uvicorn.error")
 
 
 def generate_request_number(db: Session) -> str:
@@ -317,5 +321,6 @@ async def delete_service_request(
     
     db.delete(request)
     db.commit()
+    logger.info("Service request %s deleted by user %s", request_id, current_user.id)
     
     return None

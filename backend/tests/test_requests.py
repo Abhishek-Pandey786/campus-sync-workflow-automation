@@ -4,6 +4,7 @@ Tests: POST/GET /requests/, GET /requests/{id}, statistics
 """
 
 import pytest
+from db.models import MLPrediction, StageTransition, WorkflowLog
 from tests.conftest import (
     ADMIN_DATA, STUDENT_DATA,
     create_user_in_db, get_token, auth_headers,
@@ -135,3 +136,45 @@ class TestRequestStatistics:
         token = get_token(client, STUDENT_DATA["email"], STUDENT_DATA["password"])
         resp = client.get("/requests/statistics", headers=auth_headers(token))
         assert resp.status_code == 403
+
+
+class TestDeleteRequest:
+    """DELETE /requests/{id}"""
+
+    def _create(self, client, db, data):
+        create_user_in_db(db, data)
+        headers = auth_headers(get_token(client, data["email"], data["password"]))
+        resp = client.post("/requests/", json=SAMPLE_REQUEST, headers=headers)
+        assert resp.status_code == 201
+        return resp.json()["id"], headers
+
+    def test_delete_removes_logs_transitions_and_predictions(self, client, db):
+        request_id, _ = self._create(client, db, STUDENT_DATA)
+        admin = create_user_in_db(db, ADMIN_DATA)
+        headers = auth_headers(get_token(client, ADMIN_DATA["email"], ADMIN_DATA["password"]))
+        resp = client.post(f"/workflows/{request_id}/assign", json={"admin_id": admin.id}, headers=headers)
+        assert resp.status_code == 200
+        db.add(MLPrediction(
+            service_request_id=request_id, prediction_type="alert_scan",
+            predicted_label="delayed", confidence_score=0.9, model_version="test",
+        ))
+        db.commit()
+
+        def child_counts():
+            return [
+                db.query(model).filter(model.service_request_id == request_id).count()
+                for model in (WorkflowLog, StageTransition, MLPrediction)
+            ]
+
+        assert all(count > 0 for count in child_counts())
+        assert client.delete(f"/requests/{request_id}", headers=headers).status_code == 204
+        db.expire_all()
+        assert child_counts() == [0, 0, 0]
+        assert client.get(f"/requests/{request_id}", headers=headers).status_code == 404
+
+    def test_student_cannot_delete_another_students_request(self, client, db):
+        request_id, _ = self._create(client, db, STUDENT_DATA)
+        other = {**STUDENT_DATA, "email": "other@university.edu", "username": "otherstudent"}
+        create_user_in_db(db, other)
+        headers = auth_headers(get_token(client, other["email"], other["password"]))
+        assert client.delete(f"/requests/{request_id}", headers=headers).status_code == 403
