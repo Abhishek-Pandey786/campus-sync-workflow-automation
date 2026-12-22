@@ -1,0 +1,14 @@
+.env
+.env.*
+**/.env
+**/.env.*
+*.db
+**/*.db
+node_modules
+**/node_modules
+dist
+**/dist
+.venv
+**/.venv
+__pycache__
+**/__pycache__
