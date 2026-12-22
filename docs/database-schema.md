@@ -130,7 +130,8 @@
 
 - Belongs to one student (creator)
 - Assigned to one admin (processor)
-- Has many workflow logs (audit trail)
+- Has many workflow logs
+- Deleting a request also deletes its logs, transitions and predictions
 - Has many stage transitions (for ML features)
 - Has many ML predictions
 
@@ -138,7 +139,7 @@
 
 ### 3. WorkflowLog
 
-**Purpose**: Detailed audit trail of all actions taken on a request.
+**Purpose**: Log of the actions taken on a request. Deleted together with the request.
 
 **Key Fields**:
 
@@ -323,25 +324,6 @@ GROUP BY model_version;
 
 ---
 
-## Migration Strategy
+## Schema Creation
 
-Using Alembic for database migrations:
-
-```bash
-# Initialize Alembic
-alembic init alembic
-
-# Create migration
-alembic revision --autogenerate -m "Initial schema"
-
-# Apply migration
-alembic upgrade head
-
-# Rollback
-alembic downgrade -1
-```
-
----
-
-**Status**: ✅ Schema designed and implemented (Week 1)  
-**Next**: Setup Alembic migrations and seed data script
+Tables are created when the backend starts (SQLAlchemy `create_all`). There are no migrations, so changes to existing tables are not applied automatically.

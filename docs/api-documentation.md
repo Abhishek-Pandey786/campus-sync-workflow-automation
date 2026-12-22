@@ -17,6 +17,8 @@ Authorization: Bearer <access_token>
 
 Tokens are obtained from the `/auth/login` endpoint.
 
+There are 31 endpoints across five routers, plus `/` and `/health` (33 in total). Public routes: `/auth/register`, `/auth/login`, `/predict/health`, `/predict/model-info`, `/`, `/health`.
+
 ---
 
 ## 1. Authentication Routes `/auth`
@@ -163,11 +165,12 @@ Students can update their own pending requests. Admins can update any.
 ### DELETE `/requests/{request_id}`
 Delete a request. 🔒 **Auth Required**
 
-Students can delete their own pending requests only.
+Students can delete their own pending requests only; admins can delete any request.
+The request's workflow logs, stage transitions and stored predictions are deleted with it. This cannot be undone.
 
 ---
 
-### GET `/requests/statistics/summary`
+### GET `/requests/statistics`
 Get aggregated request statistics. 🔒 **Admin Only**
 
 **Response:**
@@ -215,16 +218,23 @@ Reject a service request. 🔒 **Admin Only**
 
 | Query Param | Type | Required | Description |
 |-------------|------|----------|-------------|
-| `reason` | string | ✅ | Mandatory reason for rejection |
+| `rejection_notes` | string | ✅ | Mandatory reason for rejection |
 
 Sets request status to `rejected` and logs the reason.
 
 ---
 
-### GET `/workflows/{request_id}/history`
-Get the full workflow history for a request. 🔒 **Auth Required**
+### GET `/workflows/{request_id}/logs`
+Workflow log entries for a request. 🔒 **Auth Required** (students: own requests only)
 
-Returns a chronological log of all stage transitions with timestamps and admin notes.
+### GET `/workflows/{request_id}/transitions`
+Stage transitions with durations. 🔒 **Auth Required** (students: own requests only)
+
+### GET `/workflows/{request_id}/timeline`
+Logs and transitions together. 🔒 **Auth Required** (students: own requests only)
+
+### POST `/workflows/{request_id}/logs`
+Add a log entry. 🔒 **Admin Only**
 
 ---
 
@@ -269,6 +279,16 @@ Returns a chronological log of all stage transitions with timestamps and admin n
 
 ---
 
+### GET `/predict/model-info`
+Public endpoint — metadata about the loaded model.
+
+---
+
+### POST `/predict/batch`
+Predict for several requests at once. 🔒 **Auth Required**
+
+---
+
 ### GET `/predict/health`
 Public endpoint — Get status of the loaded ML model.
 
@@ -286,7 +306,9 @@ Public endpoint — Get status of the loaded ML model.
 ---
 
 ### POST `/predict/retrain`
-Retrain the ML models with latest data. 🔒 **Admin Only**
+Manual retraining of the ML models. 🔒 **Admin Only**
+
+It reads `data/raw/` relative to the backend working directory, which the Docker setup does not mount, so it fails there.
 
 Triggers the full training pipeline: data loading → feature engineering → 3-model comparison → save best model.
 
@@ -294,15 +316,16 @@ Triggers the full training pipeline: data loading → feature engineering → 3-
 
 ## 5. Alerts Routes `/alerts`
 
-### GET `/alerts/`
-Get requests currently flagged as high-risk by the ML model. 🔒 **Admin Only**
+Scans are started by an admin; nothing runs on a schedule. Email is sent only when SMTP is configured; otherwise it is logged (mock mode).
 
-Returns all active requests with a predicted delay probability > 70%.
+### GET `/alerts`
+Active requests with a predicted delay probability at or above the threshold (default 0.70). 🔒 **Auth Required**. Students see only their own; admins see all.
 
----
+### POST `/alerts/scan`
+Run a risk scan, save predictions and send notifications. 🔒 **Admin Only**
 
-### GET `/alerts/summary`
-Get a summary count of current high-risk alerts. 🔒 **Admin Only**
+### POST `/alerts/{request_id}/escalate`
+Set the request to high priority, log it and notify. 🔒 **Admin Only**
 
 ---
 

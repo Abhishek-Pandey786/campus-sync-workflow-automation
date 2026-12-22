@@ -10,7 +10,7 @@
 
 ## Project Overview
 
-The Intelligent Workflow Automation System is a full-stack platform designed to manage and optimize academic service requests (e.g., certificates, hostel issues, transcripts). It serves university students and administrators, digitizing traditional paper-based workflows into trackable digital stages. What makes this project technically interesting is the integration of a Machine Learning pipeline to predict SLA delays based on historical workflow data and workload, complemented by an LLM-driven explainer utilizing the Gemini 2.0 Flash API to generate human-readable insights. The system orchestrates over 30 RESTful endpoints, handles automated ML model retraining, and scales seamlessly with Docker.
+The Intelligent Workflow Automation System is a full-stack platform for academic service requests (certificates, hostel issues, transcripts and so on). Students submit and track requests; administrators move them through six stages. It includes a prototype delay classifier trained on synthetic data, with optional Gemini-written explanations.
 
 ## Architecture Diagram
 
@@ -19,16 +19,17 @@ graph TD
     A[React Frontend] -->|REST API| B[FastAPI Backend]
     B --> C[(PostgreSQL Database)]
     B --> D[ML Prediction Service<br/>scikit-learn]
-    B --> E[Google Gemini 2.0 Flash API]
+    B -.->|optional| E[Google Gemini API]
 ```
 
 ## Key Features
 
-* **ML Delay Prediction** — Binary classification pipeline using 5 scikit-learn models (Logistic Regression, Random Forest, Gradient Boosting, SVM, MLP) trained on workflow duration data; the best model is selected based on F1 score and served via the `/predict/delay` endpoint.
-* **LLM-Powered Insights** — Integrates with Google's Gemini 2.0 Flash API to autogenerate student-friendly explanations for predicted delays, intelligent request classification from free-text descriptions, and automated status update emails.
-* **Granular Workflow Tracking** — Detailed tracking of 6 distinct service request stages, automatically logging handler workload, transition times, and stage durations to a dedicated `workflow_logs` table for compliance and future ML feature engineering.
-* **Containerized Deployment** — Orchestrated via Docker Compose with dedicated containers for the Vite frontend, FastAPI backend, and PostgreSQL 15 database, ensuring environment consistency.
-* **Role-Based Access Control (RBAC)** — Secure authentication using JWT and bcrypt, enforcing distinct authorization scopes between `student` and `admin` roles across all backend routes.
+* **ML delay prediction (prototype)** — a scikit-learn classifier served by `/predict/delay`, trained offline on synthetic data. See the caveat under [ML Pipeline](#ml-pipeline).
+* **Explanations** — predictions are explained by Google Gemini when `GEMINI_API_KEY` is set and the call succeeds; otherwise by templated fallback text. The model name comes from `GEMINI_MODEL`.
+* **Workflow tracking** — six request stages, with each change written to the `workflow_logs` and `stage_transitions` tables. Deleting a request also deletes its log and transition history and its stored predictions.
+* **Alerts** — admin-triggered risk scan and escalation; email is sent only when SMTP is configured (mock mode otherwise). Students see only their own high-risk requests.
+* **Access control** — student and admin roles via JWT, with bcrypt password hashing. Public routes: `/auth/register`, `/auth/login`, `/predict/health`, `/predict/model-info`, `/` and `/health`.
+* **Docker Compose** — containers for the Vite dev server, the FastAPI backend and PostgreSQL 15.
 
 ## Tech Stack
 
@@ -36,9 +37,9 @@ graph TD
 |---|---|
 | **Frontend** | React 18, Vite, Tailwind CSS, React Router DOM, Recharts, Axios |
 | **Backend** | FastAPI, Uvicorn, Python 3 |
-| **Database** | PostgreSQL 15, SQLAlchemy 2.0, Alembic |
+| **Database** | PostgreSQL 15, SQLAlchemy 2.0 |
 | **Machine Learning** | scikit-learn, Pandas, NumPy, joblib |
-| **AI Integration** | Google Generative AI (Gemini 2.0 Flash) |
+| **AI Integration** | Google Gemini via `google-genai` (optional) |
 | **Security** | python-jose (JWT), passlib (bcrypt) |
 | **DevOps** | Docker, Docker Compose |
 
@@ -47,13 +48,12 @@ graph TD
 ```text
 WorkFlow-Automation/
 ├── backend/                  # FastAPI Application
-│   ├── alembic/              # Database migrations
 │   ├── api/                  # API routers (auth, requests, workflows, predictions, alerts)
 │   ├── core/                 # Configuration and dependencies
 │   ├── db/                   # SQLAlchemy models and database setup
 │   ├── ml/                   # ML models, data, and training reports
 │   ├── schemas/              # Pydantic validation schemas
-│   ├── services/             # External services (LLM integration)
+│   ├── services/             # LLM, alerts and email
 │   └── main.py               # Application entry point
 ├── frontend/                 # React Application
 │   ├── src/
@@ -69,6 +69,8 @@ WorkFlow-Automation/
 
 ## API Reference
 
+31 endpoints across five routers, plus `/` and `/health` (33 in total). "Yes" means a valid token is required.
+
 ### Authentication (`/auth`)
 
 | Method | Endpoint | Description | Auth Required |
@@ -78,8 +80,9 @@ WorkFlow-Automation/
 | GET | `/auth/me` | Get current authenticated user details | Yes |
 | PUT | `/auth/me` | Update current user details | Yes |
 | POST | `/auth/change-password` | Change user password | Yes |
-| POST | `/auth/logout` | Invalidate current session | Yes |
+| POST | `/auth/logout` | Log out (the client discards the token) | Yes |
 | GET | `/auth/users` | List all users (Admin only) | Yes |
+| GET | `/auth/users/{user_id}` | Get one user (Admin only) | Yes |
 | PUT | `/auth/users/{user_id}/activate` | Activate a user account | Yes |
 | PUT | `/auth/users/{user_id}/deactivate`| Deactivate a user account | Yes |
 
@@ -89,19 +92,20 @@ WorkFlow-Automation/
 |---|---|---|---|
 | POST | `/requests/` | Create a new service request | Yes |
 | GET | `/requests/` | List requests for user/admin | Yes |
-| GET | `/requests/statistics` | Fetch system-wide request statistics | Yes |
+| GET | `/requests/statistics` | System-wide request statistics (Admin only) | Yes |
 | GET | `/requests/{request_id}` | Get specific request details | Yes |
 | PUT | `/requests/{request_id}` | Update request details | Yes |
-| DELETE | `/requests/{request_id}` | Delete a request | Yes |
+| DELETE | `/requests/{request_id}` | Delete a request with its logs, transitions and predictions | Yes |
 
 ### Workflows (`/workflows`)
 
 | Method | Endpoint | Description | Auth Required |
 |---|---|---|---|
-| POST | `/workflows/{request_id}/assign` | Assign request to an admin | Yes |
-| POST | `/workflows/{request_id}/advance`| Advance request to next workflow stage | Yes |
-| POST | `/workflows/{request_id}/reject` | Reject request at current stage | Yes |
-| GET | `/workflows/{request_id}/logs` | Retrieve all workflow audit logs | Yes |
+| POST | `/workflows/{request_id}/assign` | Assign request to an admin (Admin only) | Yes |
+| POST | `/workflows/{request_id}/advance` | Advance to the next stage (Admin only) | Yes |
+| POST | `/workflows/{request_id}/reject` | Reject the request (Admin only) | Yes |
+| POST | `/workflows/{request_id}/logs` | Add a log entry (Admin only) | Yes |
+| GET | `/workflows/{request_id}/logs` | List workflow log entries | Yes |
 | GET | `/workflows/{request_id}/timeline`| Get visual timeline data for request | Yes |
 | GET | `/workflows/{request_id}/transitions`| Get raw stage transition metrics | Yes |
 
@@ -119,9 +123,16 @@ WorkFlow-Automation/
 
 | Method | Endpoint | Description | Auth Required |
 |---|---|---|---|
-| GET | `/alerts` | Get all active system alerts | Yes |
-| POST | `/alerts/scan` | Trigger a manual SLA alert scan | Yes |
-| POST | `/alerts/{request_id}/escalate` | Escalate a delayed request | Yes |
+| GET | `/alerts` | High-risk requests (students: own; admins: all) | Yes |
+| POST | `/alerts/scan` | Run a risk scan (Admin only) | Yes |
+| POST | `/alerts/{request_id}/escalate` | Escalate a request (Admin only) | Yes |
+
+### Health
+
+| Method | Endpoint | Description | Auth Required |
+|---|---|---|---|
+| GET | `/` | Service status | No |
+| GET | `/health` | Health check | No |
 
 ## Database Schema
 
@@ -136,8 +147,8 @@ WorkFlow-Automation/
 ## ML Pipeline
 
 * **Task Definition**: Binary Classification (Predicting if a service request will breach its SLA deadline).
-* **Input Features**: 19 engineered features including `request_type_encoded`, `priority`, `created_hour`, `is_weekend`, `is_peak_hour`, `handler_workload`, `sla_hours`, `stage_durations` (created, assigned, verified, approved, processed), and `total_stage_time`.
-* **Models Evaluated**: Logistic Regression, Random Forest, Gradient Boosting, Support Vector Machine (SVM), and Multi-Layer Perceptron (Neural Network).
+* **Input Features**: 19 features: request type, priority, submission hour and weekday (with derived flags), handler workload, SLA hours, the five stage durations, their sum, and the final stage.
+* **Models**: `scripts/train_models.py` defines five (Logistic Regression, Random Forest, Gradient Boosting, SVM, MLP). The committed training report and model files cover three (the first three).
 * **Evaluation Metrics**: Accuracy, Precision, Recall, F1 Score, ROC-AUC.
 * **Results** (offline, synthetic data, leaked features):
 
@@ -149,7 +160,7 @@ WorkFlow-Automation/
 | Random Forest | 98.68% | 0.9752 | 0.9977 |
 | Gradient Boosting | 98.25% | 0.9667 | 0.9573 |
 
-*The Logistic Regression model was selected for deployment based on the highest F1 Score. The system includes an automated retraining mechanism triggered via the `/predict/retrain` endpoint.*
+*Logistic Regression is the deployed model (highest F1 in the report).* Retraining is a manual admin endpoint, `/predict/retrain`. It reads `data/raw/` relative to the backend working directory, which `docker-compose.yml` does not mount (only `./backend:/app`), so it cannot find the dataset in the Docker setup. To retrain, run `python scripts/train_models.py` from the project root; this overwrites the committed model files.
 
 ## Environment Variables
 
@@ -162,45 +173,42 @@ WorkFlow-Automation/
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration time | `30` |
 | `ALLOWED_ORIGINS` | CORS origins | `http://localhost:5173` |
 | `ML_MODEL_PATH` | Path to saved ML artifacts | `./ml/models/` |
-| `GEMINI_API_KEY` | Google Gemini API Key | `AIzaSy...` |
-| `GEMINI_MODEL` | Gemini model used for explanations | `gemini-2.0-flash` |
+| `GEMINI_API_KEY` | Optional Google Gemini API key | `<your-key>` |
+| `GEMINI_MODEL` | Gemini model for explanations; set one your key can use | default in `core/config.py` |
 | `ADMIN_EMAIL` | Email used by `create_admin.py` | `admin@example.com` |
 | `ADMIN_PASSWORD` | Password used by `create_admin.py` (choose your own) | `<your-admin-password>` |
-| `VITE_API_URL` | Frontend API Base URL | `http://localhost:8000` |
+| `VITE_API_URL` | Frontend API base URL | `http://localhost:8000` |
+| `POSTGRES_HOST_PORT` | Host port for PostgreSQL in Docker Compose | `5432` |
 
 ## Getting Started
 
 ### Prerequisites
-* Python 3.10+
-* Node.js 18+
-* PostgreSQL 15+
-* (Optional) Docker and Docker Compose
+* Docker with Docker Compose (recommended), or Python 3.11+, Node.js 18+ and PostgreSQL 15+ for a local setup
 
-### Installation
+### Run with Docker Compose
 
-**1. Clone the repository**
 ```bash
 git clone https://github.com/your-username/WorkFlow-Automation.git
 cd WorkFlow-Automation
-```
 
-**2. Backend Setup**
-```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env       # Edit the variables inside .env
-# Required: set SECRET_KEY in .env to the output of this command
+# 1. Create the backend settings file BEFORE starting anything
+cp backend/.env.example backend/.env
+
+# 2. In backend/.env set SECRET_KEY (required) to the output of:
 python -c "import secrets;print(secrets.token_hex(32))"
-alembic upgrade head       # Run database migrations
+#    and optionally set GEMINI_API_KEY
+
+# 3. Start
+docker compose up --build -d
 ```
 
-**3. Frontend Setup**
-```bash
-cd ../frontend
-npm install
-```
+Compose does not pass `backend/.env` through `env_file`; the backend reads it through the `./backend:/app` bind mount. Without a valid `SECRET_KEY` the backend refuses to start. `DATABASE_URL` is set by `docker-compose.yml` and overrides the value in the file.
+
+* Frontend: `http://localhost:5173`
+* Backend API: `http://localhost:8000` (Swagger UI at `/docs`)
+* PostgreSQL: port 5432. If it is taken, set `POSTGRES_HOST_PORT`, for example `POSTGRES_HOST_PORT=5433 docker compose up -d`.
+
+Tables are created when the backend starts (SQLAlchemy `create_all`). There are no migrations.
 
 ### Creating the first admin
 
@@ -228,31 +236,34 @@ docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STU
 cd backend && python ../scripts/seed_data.py
 ```
 
-### Running Locally
+The demo admin is `admin@university.edu`; a demo student is `alice.student@university.edu`.
 
-**Start the Backend (FastAPI):**
+### Local setup without Docker
+
 ```bash
 cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # set SECRET_KEY and DATABASE_URL
 uvicorn main:app --reload --port 8000
-```
 
-**Start the Frontend (React/Vite):**
-```bash
+# in a second terminal
 cd frontend
+npm install
 npm run dev
 ```
 
-## Docker Setup
+Run backend commands from `backend/`, so that `.env` is found.
 
-To deploy the entire application (PostgreSQL, Backend, Frontend) via Docker Compose:
+### Running tests
 
 ```bash
-docker-compose up --build -d
+cd backend
+pytest
 ```
-The application will be available at:
-* Frontend: `http://localhost:5173`
-* Backend API: `http://localhost:8000`
-* API Documentation: `http://localhost:8000/docs`
+
+Tests use a temporary SQLite database and a throwaway key, so they need no `.env` and do not touch PostgreSQL. SQLite does not reproduce every PostgreSQL behaviour.
 
 ## Screenshots / Demo
 
@@ -262,15 +273,19 @@ The application will be available at:
 
 * Prototype trained on 1,200 synthetic requests. The offline test figures (accuracy 98.68%, F1 0.976) are inflated by target leakage: the label is total duration > SLA, and the features include SLA hours, the stage durations and their sum; handler workload was also generated from the outcome. They are not production performance and do not show that delays can be predicted at submission time.
 * No rate limiting is currently implemented on the API endpoints, making it susceptible to brute force or DoS if exposed publicly without an API gateway.
-* The ML feature engineering relies on SLA utilization formulas that expect `total_stage_time` and `sla_hours` to be strictly populated; missing values are filled with zeroes which can skew predictions.
+* Prediction needs stage durations that are only known after the work has happened.
+* The alert scan scores requests with fixed stage durations and workload, so the score barely reflects a request's real progress.
+* Deleting a request removes its history; there is no soft delete.
+* There are no database migrations.
+* `/predict/retrain` cannot find its dataset in the Docker setup.
 * The frontend dashboard is not yet fully optimized for mobile viewports below 375px wide.
-* Fallback mechanisms for LLM features return static text rather than attempting an alternative model when the Gemini API is unavailable or rate-limited.
+* Fallback mechanisms for LLM features return static text rather than trying another model when the Gemini call fails.
 
 ## Future Improvements
 
 * Integrate Redis caching for frequently accessed metrics (e.g., `/requests/statistics`) to reduce database load.
-* Add comprehensive unit and integration tests using `pytest` for core API endpoints and ML feature pipelines.
-* Implement WebSocket support for real-time workflow status updates on the frontend instead of relying on polling.
+* Extend the `pytest` suite to run against PostgreSQL and cover the ML feature pipeline.
+* Implement WebSocket support for real-time workflow status updates on the frontend.
 * Add proper CI/CD pipelines (GitHub Actions) for automated testing and deployment to cloud providers (e.g., Render, Railway, AWS).
 * Establish a periodic cron job to automatically retrain the ML model on new data, rather than requiring manual admin triggers.
 
