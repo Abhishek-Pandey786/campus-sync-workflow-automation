@@ -3,9 +3,9 @@ Application Configuration Management
 Loads environment variables and provides centralized settings
 """
 
-from pydantic_settings import BaseSettings
-from pydantic import Field
-from typing import Optional
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from typing import ClassVar, Optional
 
 
 class Settings(BaseSettings):
@@ -24,10 +24,7 @@ class Settings(BaseSettings):
     )
     
     # Security Settings
-    SECRET_KEY: str = Field(
-        default="your-secret-key-change-this-in-production",
-        description="Secret key for JWT encoding"
-    )
+    SECRET_KEY: str = Field(description="Secret key for JWT encoding (required)")
     ALGORITHM: str = Field(default="HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30)
     
@@ -63,9 +60,29 @@ class Settings(BaseSettings):
     DELAY_RISK_THRESHOLD: float = Field(default=0.70, description="Min probability to flag as at-risk")
     AUTO_SCAN_INTERVAL_MINUTES: int = Field(default=30, description="Background scan interval")
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    # Values that have been published in this repository, so anyone can sign tokens with them
+    _PUBLIC_SECRET_KEYS: ClassVar[frozenset] = frozenset({
+        "your-secret-key-change-this-in-production",
+        "your-secret-key-here-change-in-production",
+        "replace-with-a-generated-secret-key",
+    })
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def validate_secret_key(cls, value: str) -> str:
+        hint = 'generate one with: python -c "import secrets;print(secrets.token_hex(32))"'
+        if value in cls._PUBLIC_SECRET_KEYS:
+            raise ValueError(f"SECRET_KEY is a public placeholder value; {hint}")
+        if len(value) < 32:
+            raise ValueError(f"SECRET_KEY must be at least 32 characters; {hint}")
+        return value
+
+    # hide_input_in_errors: a rejected value must never appear in the error message
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        case_sensitive=True,
+        hide_input_in_errors=True,
+    )
 
 
 # Create global settings instance

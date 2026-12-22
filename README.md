@@ -155,7 +155,7 @@ WorkFlow-Automation/
 |---|---|---|
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@localhost:5432/db` |
 | `ENVIRONMENT` | Deployment environment | `development` |
-| `SECRET_KEY` | Secret key for JWT signing | `your-secret-key-here` |
+| `SECRET_KEY` | **Required.** JWT signing key, at least 32 characters; the app refuses to start with a placeholder | output of `python -c "import secrets;print(secrets.token_hex(32))"` |
 | `ALGORITHM` | JWT signing algorithm | `HS256` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration time | `30` |
 | `ALLOWED_ORIGINS` | CORS origins | `http://localhost:5173` |
@@ -188,6 +188,8 @@ python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env       # Edit the variables inside .env
+# Required: set SECRET_KEY in .env to the output of this command
+python -c "import secrets;print(secrets.token_hex(32))"
 alembic upgrade head       # Run database migrations
 ```
 

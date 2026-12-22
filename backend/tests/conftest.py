@@ -1,7 +1,17 @@
 """
 pytest configuration & shared fixtures
-All tests use an in-memory SQLite database so they never touch the production DB.
+All tests use a temporary SQLite database so they never touch the production DB.
 """
+
+import os
+import secrets
+import tempfile
+
+# Set before anything imports the app: a throwaway key, and a temporary SQLite
+# file so that neither tests nor app startup can ever touch a real database.
+TEST_DATABASE_URL = "sqlite:///" + os.path.join(tempfile.mkdtemp(), "test.db").replace("\\", "/")
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["SECRET_KEY"] = secrets.token_hex(32)
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,9 +23,7 @@ from db.models import User, UserRole
 from core.security import get_password_hash
 from core.dependencies import get_db
 
-# ── In-memory test database ──────────────────────────────────────────────────
-TEST_DATABASE_URL = "sqlite:///./test_temp.db"
-
+# ── Test database ──────────────────────────────────────────────────
 engine = create_engine(
     TEST_DATABASE_URL, connect_args={"check_same_thread": False}
 )

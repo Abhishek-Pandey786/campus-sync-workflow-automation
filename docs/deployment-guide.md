@@ -42,7 +42,7 @@ pip install -r requirements.txt
 
 **Configure environment variables** — Edit `backend/.env`:
 ```env
-SECRET_KEY=your-secret-key-change-in-production
+SECRET_KEY=<output of: python -c "import secrets;print(secrets.token_hex(32))">
 DATABASE_URL=sqlite:///./workflow_test.db
 ACCESS_TOKEN_EXPIRE_MINUTES=1440
 GOOGLE_API_KEY=your-gemini-api-key     # Optional: for LLM explanations
@@ -109,7 +109,7 @@ This deploys everything in containers using the included Docker setup.
 
 Create a `.env` file in the project root:
 ```env
-SECRET_KEY=your-production-secret-key
+SECRET_KEY=<output of: python -c "import secrets;print(secrets.token_hex(32))">
 GOOGLE_API_KEY=your-gemini-api-key
 ```
 
