@@ -3,6 +3,7 @@ LLM Service using Google Gemini (model set by GEMINI_MODEL)
 Provides intelligent explanations and text generation for ML predictions
 """
 
+import logging
 import os
 from typing import Dict, Optional
 from dotenv import load_dotenv
@@ -11,6 +12,9 @@ from core.config import settings
 
 # Load environment variables
 load_dotenv()
+
+# uvicorn's logger, so INFO lines are emitted by the running server
+logger = logging.getLogger("uvicorn.error")
 
 # Check if Gemini is available
 GEMINI_AVAILABLE = False
@@ -21,11 +25,11 @@ try:
     if GEMINI_API_KEY:
         client = genai.Client(api_key=GEMINI_API_KEY)
         GEMINI_AVAILABLE = True
-        print("✅ Gemini API initialized successfully")
+        logger.info("Gemini API initialized")
 except ImportError:
-    print("⚠️  Warning: google-genai not installed. LLM features will use fallback mode.")
+    logger.warning("google-genai not installed; LLM features will use fallback mode")
 except Exception as e:
-    print(f"⚠️  Warning: Could not initialize Gemini: {e}. Using fallback mode.")
+    logger.warning("Could not initialize Gemini (%s); using fallback mode", type(e).__name__)
 
 
 def explain_delay_prediction(
@@ -80,7 +84,7 @@ Keep it professional, student-friendly, and under 100 words."""
         response = client.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt)
         return response.text.strip()
     except Exception as e:
-        print(f"⚠️  LLM generation failed: {e}")
+        logger.warning("LLM generation failed: %s %s", type(e).__name__, getattr(e, "code", ""))
         return generate_fallback_explanation(request_type, prediction_score, features)
 
 
@@ -311,9 +315,9 @@ def test_llm_service():
     print("="*70 + "\n")
     
     if GEMINI_AVAILABLE:
-        print("✅ Gemini API Available\n")
+        print("Gemini API available\n")
     else:
-        print("⚠️  Gemini API Not Available - Using Fallback Mode\n")
+        print("Gemini API not available - using fallback mode\n")
     
     # Test delay explanation
     print("1. Testing Delay Explanation:")
