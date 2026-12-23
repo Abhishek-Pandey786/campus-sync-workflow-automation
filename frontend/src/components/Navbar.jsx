@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard, FileText, Brain, BarChart3,
@@ -23,9 +23,17 @@ const STUDENT_NAV = [
 export default function Navbar() {
   const { user, logout, isAdmin } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = isAdmin ? ADMIN_NAV : STUDENT_NAV;
+
+  // Go to "/" in the same render as signing out, so no protected page redirects to /login
+  const handleLogout = () => {
+    navigate("/");
+    logout();
+    window.scrollTo(0, 0);
+  };
 
   return (
     <nav className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-white/[0.06]">
@@ -86,7 +94,7 @@ export default function Navbar() {
             </div>
 
             {/* Logout */}
-            <button onClick={logout}
+            <button onClick={handleLogout}
               className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-red-400 transition-colors px-2 py-1.5 rounded-lg hover:bg-red-500/10">
               <LogOut className="w-4 h-4" />
               <span className="hidden sm:inline">Logout</span>

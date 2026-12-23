@@ -6,7 +6,7 @@ All images come from Wikimedia Commons, where each file page records the licence
 |---|---|---|---|---|
 | hero-shelves.webp | On the Shelf (Unsplash).jpg | Jonathan Simcoe jdsimcoe | CC0 | https://commons.wikimedia.org/wiki/File:On_the_Shelf_(Unsplash).jpg |
 | hero-desk.webp | Coffee, notebooks and pen (Unsplash).jpg | Freddy Castro readysetfreddy | CC0 | https://commons.wikimedia.org/wiki/File:Coffee,_notebooks_and_pen_(Unsplash).jpg |
-| hero-books.webp | Old books on bookshelf. (Unsplash).jpg | Clem Onojeghuo clemono2 | CC0 | https://commons.wikimedia.org/wiki/File:Old_books_on_bookshelf._(Unsplash).jpg |
+| hero-open-book.webp | Open book 1 (Unsplash).jpg | Alina Daniker alinadaniker | CC0 | https://commons.wikimedia.org/wiki/File:Open_book_1_(Unsplash).jpg |
 | card-certificate.webp | Writing with a fountain pen (Unsplash).jpg | Aaron Burden aaronburden | CC0 | https://commons.wikimedia.org/wiki/File:Writing_with_a_fountain_pen_(Unsplash).jpg |
 | card-hostel.webp | Hotel bedroom windows (Unsplash).jpg | Markus Spiske markusspiske | CC0 | https://commons.wikimedia.org/wiki/File:Hotel_bedroom_windows_(Unsplash).jpg |
 | card-it-support.webp | Minimal laptop keyboard (Unsplash).jpg | Scott Webb scottwebb | CC0 | https://commons.wikimedia.org/wiki/File:Minimal_laptop_keyboard_(Unsplash).jpg |

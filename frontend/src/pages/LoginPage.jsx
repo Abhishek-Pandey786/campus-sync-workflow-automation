@@ -112,8 +112,8 @@ export default function LoginPage() {
   return (
     <div className="public grid lg:grid-cols-2">
       <aside className="on-dark relative isolate hidden flex-col justify-end overflow-hidden bg-navy-950 p-12 text-white lg:flex">
-        <img src="/images/hero-books.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-950 via-navy-950/75 to-navy-950/30" />
+        <img src="/images/hero-open-book.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-950 via-navy-950/40 to-navy-950/10" />
         <p className="eyebrow">Campus service requests</p>
         <p className="mt-3 max-w-md font-display text-4xl font-bold leading-tight">
           Submit, track and process requests in one place.

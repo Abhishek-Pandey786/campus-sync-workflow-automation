@@ -6,7 +6,7 @@ import PublicHeader from "../components/public/PublicHeader";
 import Reveal from "../components/public/Reveal";
 
 // Every statement on this page describes behaviour that exists in the code.
-const SLIDES = ["/images/hero-shelves.webp", "/images/hero-desk.webp", "/images/hero-books.webp"];
+const SLIDES = ["/images/hero-shelves.webp", "/images/hero-desk.webp", "/images/hero-open-book.webp"];
 
 const STAGES = [
   ["Created", "A student submits a request."],
