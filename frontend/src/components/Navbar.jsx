@@ -1,127 +1,139 @@
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import {
-  LayoutDashboard, FileText, Brain, BarChart3,
-  AlertTriangle, Menu, X, LogOut, GraduationCap,
-  User, ShieldCheck,
-} from "lucide-react";
+import Brand from "./public/Brand";
 
 const ADMIN_NAV = [
-  { to: "/",           label: "Dashboard",  icon: LayoutDashboard },
-  { to: "/requests",   label: "Requests",   icon: FileText },
-  { to: "/predictions",label: "Predictions",icon: Brain },
-  { to: "/analytics",  label: "Analytics",  icon: BarChart3 },
-  { to: "/alerts",     label: "Alerts",     icon: AlertTriangle },
+  { to: "/", label: "Dashboard" },
+  { to: "/requests", label: "Requests" },
+  { to: "/predictions", label: "Predictions" },
+  { to: "/analytics", label: "Analytics" },
+  { to: "/alerts", label: "Alerts" },
 ];
 
 const STUDENT_NAV = [
-  { to: "/requests",    label: "My Requests", icon: FileText },
-  { to: "/predictions", label: "Predictions", icon: Brain },
+  { to: "/requests", label: "My Requests" },
+  { to: "/predictions", label: "Predictions" },
 ];
 
 export default function Navbar() {
   const { user, logout, isAdmin } = useAuth();
-  const location = useLocation();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [condensed, setCondensed] = useState(false);
+  const [open, setOpen] = useState(null); // "account" | "mobile" | null
+  const accountRef = useRef(null);
+  const accountButton = useRef(null);
+  const mobileButton = useRef(null);
 
-  const navLinks = isAdmin ? ADMIN_NAV : STUDENT_NAV;
+  const links = isAdmin ? ADMIN_NAV : STUDENT_NAV;
+  const name = user?.full_name || user?.email || "";
+  const role = isAdmin ? "Admin" : "Student";
+
+  useEffect(() => {
+    // Two thresholds, so shrinking the header cannot flip it straight back on a short page
+    const onScroll = () => setCondensed((was) => window.scrollY > (was ? 8 : 64));
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => setOpen(null), [pathname]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      setOpen(null);
+      (open === "account" ? accountButton : mobileButton).current?.focus();
+    };
+    const onPointer = (e) => {
+      if (open === "account" && !accountRef.current?.contains(e.target)) setOpen(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  // Go to "/" in the same render as signing out, so no protected page redirects to /login
+  const handleLogout = () => {
+    navigate("/");
+    logout();
+    window.scrollTo(0, 0);
+  };
+
+  const toggle = (menu) => setOpen((current) => (current === menu ? null : menu));
+  const panel = (menu) =>
+    `transition-all duration-300 ${open === menu ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"}`;
+  const current = (to) => (pathname === to ? "page" : undefined);
+  const logoutButton = (
+    <button type="button" onClick={handleLogout} className="app-menu-item">
+      <LogOut className="h-4 w-4" aria-hidden="true" /> Logout
+    </button>
+  );
 
   return (
-    <nav className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-white/[0.06]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand */}
-          <Link to={isAdmin ? "/" : "/requests"} className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-glow-teal transition-all group-hover:shadow-lg group-hover:scale-105">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-lg font-bold text-white tracking-tight">
-              Campus<span className="text-gradient">Sync</span>
-            </span>
-          </Link>
+    <header className={`app-header sticky top-0 z-40 border-b border-line bg-paper transition-shadow duration-300 ${condensed ? "shadow-md" : ""}`}>
+      <div className={`mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 transition-all duration-300 sm:px-6 lg:px-8 ${condensed ? "h-14" : "h-20"}`}>
+        <Brand />
 
-          {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-0.5">
-            {navLinks.map(({ to, label, icon: Icon }) => {
-              const active = location.pathname === to;
-              return (
-                <Link key={to} to={to}
-                  className={`relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                    active
-                      ? "text-white bg-primary-500/10"
-                      : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
-                  }`}>
-                  <Icon className={`w-4 h-4 ${active ? "text-primary-400" : ""}`} />
-                  {label}
-                  {active && (
-                    <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-gradient-to-r from-primary-400 to-accent-400 rounded-full" />
-                  )}
-                </Link>
-              );
-            })}
-          </div>
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-7 lg:flex">
+          {links.map((l) => (
+            <Link key={l.to} to={l.to} aria-current={current(l.to)} className="app-link">{l.label}</Link>
+          ))}
+        </nav>
 
-          {/* Right side */}
-          <div className="flex items-center gap-3">
-            {/* User info with role badge */}
-            <div className="hidden sm:flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500/25 to-accent-500/25 border border-white/10 flex items-center justify-center">
-                {isAdmin
-                  ? <ShieldCheck className="w-4 h-4 text-primary-300" />
-                  : <User className="w-4 h-4 text-accent-300" />}
-              </div>
-              <div className="hidden lg:block">
-                <p className="text-sm font-medium text-slate-200 leading-tight">
-                  {user?.full_name?.split(" ")[0] || user?.email?.split("@")[0]}
-                </p>
-                <span className={`text-xs font-semibold px-1.5 py-0.5 rounded-md ${
-                  isAdmin
-                    ? "bg-primary-500/15 text-primary-400"
-                    : "bg-accent-500/15 text-accent-400"
-                }`}>
-                  {isAdmin ? "Admin" : "Student"}
-                </span>
-              </div>
-            </div>
-
-            {/* Logout */}
-            <button onClick={logout}
-              className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-red-400 transition-colors px-2 py-1.5 rounded-lg hover:bg-red-500/10">
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-
-            {/* Mobile toggle */}
-            <button onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.05] transition-colors">
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+        <div ref={accountRef} className="relative hidden lg:block">
+          <button
+            ref={accountButton}
+            type="button"
+            onClick={() => toggle("account")}
+            aria-expanded={open === "account"}
+            aria-controls="account-menu"
+            className="flex min-h-[44px] items-center gap-2 rounded px-2 text-sm font-medium text-navy-900"
+          >
+            <span className="max-w-[12rem] truncate">{name}</span>
+            <span className="rounded border border-line bg-cream px-2 py-0.5 text-xs font-semibold text-gold-700">{role}</span>
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div id="account-menu" className={`absolute right-0 top-full mt-1 w-60 rounded-md border border-line bg-paper p-2 shadow-lg ${panel("account")}`}>
+            <p className="truncate px-3 py-2 text-xs text-muted">{user?.email}</p>
+            {logoutButton}
           </div>
         </div>
+
+        <button
+          ref={mobileButton}
+          type="button"
+          onClick={() => toggle("mobile")}
+          aria-expanded={open === "mobile"}
+          aria-controls="app-mobile-menu"
+          aria-label={open === "mobile" ? "Close menu" : "Open menu"}
+          className="flex h-11 w-11 items-center justify-center rounded text-navy-900 lg:hidden"
+        >
+          {open === "mobile" ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
       </div>
 
-      {/* Mobile menu */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-white/[0.06] bg-slate-950/95 backdrop-blur-xl animate-fade-in">
-          <div className="px-4 py-3 space-y-1">
-            {navLinks.map(({ to, label, icon: Icon }) => {
-              const active = location.pathname === to;
-              return (
-                <Link key={to} to={to} onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    active
-                      ? "text-white bg-primary-500/10 border-l-2 border-primary-400"
-                      : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
-                  }`}>
-                  <Icon className="w-4 h-4" />
-                  {label}
-                </Link>
-              );
-            })}
-          </div>
+      <nav
+        id="app-mobile-menu"
+        aria-label="Mobile"
+        className={`absolute inset-x-0 top-full border-b border-line bg-paper px-4 py-3 shadow-lg lg:hidden ${panel("mobile")}`}
+      >
+        {links.map((l) => (
+          <Link key={l.to} to={l.to} aria-current={current(l.to)} onClick={() => setOpen(null)} className="app-menu-item">
+            {l.label}
+          </Link>
+        ))}
+        <div className="mt-2 border-t border-line pt-2">
+          <p className="truncate px-3 py-2 text-xs text-muted">{name} · {role}</p>
+          {logoutButton}
         </div>
-      )}
-    </nav>
+      </nav>
+    </header>
   );
 }

@@ -1,15 +1,9 @@
 import { useRef, useState } from "react";
 import PredictionResult from "../components/PredictionResult";
+import PageHeader from "../components/ui/PageHeader";
+import { typeName } from "../components/ui/Badges";
 import { predictDelay } from "../api/predictions";
-import {
-  Brain,
-  Loader2,
-  Sparkles,
-  CircleAlert,
-  CircleCheck,
-  TriangleAlert,
-  Gauge,
-} from "lucide-react";
+import { Loader2, TriangleAlert } from "lucide-react";
 
 const REQUEST_TYPES = [
   "certificate",
@@ -89,7 +83,7 @@ export default function PredictionsPage() {
       const status = err.response?.status;
       if (status === 503) {
         setError(
-          "🤖 ML model is not loaded. Please ask your administrator to trigger a model retrain via Settings → Retrain Model."
+          "The prediction model is not loaded. Please contact your administrator."
         );
       } else {
         setError(
@@ -149,251 +143,101 @@ export default function PredictionsPage() {
     clearResult();
   };
 
+  const sliders = [
+    ["priority", "Priority", 1, 3, form.priority, ["1 (Low)", "2 (Medium)", "3 (High)"]],
+    ["created_hour", "Submission hour", 0, 23, `${form.created_hour}:00`, ["0:00", "12:00", "23:00"]],
+    ["handler_workload", "Handler workload", 1, 10, form.handler_workload, ["1 (Light)", "5", "10 (Heavy)"]],
+  ];
+  const slider = ([key, label, min, max, shown, marks]) => (
+    <div key={key}>
+      <label htmlFor={key} className="ui-label">
+        {label}: <span className="font-semibold text-navy-900">{shown}</span>
+      </label>
+      <input id={key} type="range" min={min} max={max} step="1" value={form[key]}
+        onChange={(e) => set(key, e.target.value)} className="w-full accent-navy-900" />
+      <div aria-hidden="true" className="flex justify-between text-xs text-muted">
+        {marks.map((m) => <span key={m}>{m}</span>)}
+      </div>
+    </div>
+  );
+  const totalHours = [
+    "stage_created_duration", "stage_assigned_duration", "stage_verified_duration",
+    "stage_approved_duration", "stage_processed_duration",
+  ].reduce((sum, key) => sum + Number(form[key]), 0);
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="page-header">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-10 h-10 rounded-xl bg-accent-500/15 flex items-center justify-center">
-            <Brain className="w-5 h-5 text-accent-400" />
-          </div>
-          <div>
-            <h1>ML Delay Prediction</h1>
-            <p>
-              Enter request details for a real-time ML-powered delay prediction
-            </p>
-          </div>
-        </div>
+    <div className="ui space-y-4">
+      <PageHeader eyebrow="Prototype" title="Delay prediction">
+        Estimate delay risk from request details and stage durations. The model is trained on synthetic data.
+      </PageHeader>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-muted">Quick presets:</span>
+        {[["low", "Low Risk"], ["medium", "Medium Risk"], ["high", "High Risk"]].map(([key, label]) => (
+          <button key={key} type="button" onClick={() => loadPreset(key)} className="ui-btn-secondary">{label}</button>
+        ))}
       </div>
 
-      {/* Presets */}
-      <div className="flex gap-3 flex-wrap items-center">
-        <span className="text-sm text-slate-500 font-medium">
-          Quick presets:
-        </span>
-        <button
-          onClick={() => loadPreset("low")}
-          className="badge-green cursor-pointer text-sm px-3.5 py-1.5 hover:scale-[1.05] transition-transform"
-        >
-          <CircleCheck className="w-3.5 h-3.5" />
-          Low Risk
-        </button>
-        <button
-          onClick={() => loadPreset("medium")}
-          className="badge-yellow cursor-pointer text-sm px-3.5 py-1.5 hover:scale-[1.05] transition-transform"
-        >
-          <CircleAlert className="w-3.5 h-3.5" />
-          Medium Risk
-        </button>
-        <button
-          onClick={() => loadPreset("high")}
-          className="badge-red cursor-pointer text-sm px-3.5 py-1.5 hover:scale-[1.05] transition-transform"
-        >
-          <TriangleAlert className="w-3.5 h-3.5" />
-          High Risk
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left: Request Details */}
-          <div className="card space-y-5">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4.5 h-4.5 text-primary-400" />
-              <h2 className="text-lg font-semibold text-white">
-                Request Details
-              </h2>
-            </div>
-
-            <div>
-              <label className="label">Request Type</label>
-              <select
-                value={form.request_type}
-                onChange={(e) => set("request_type", e.target.value)}
-                className="input-field"
-              >
-                {REQUEST_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="label">
-                Priority Level:{" "}
-                <span className="text-primary-400 font-bold">
-                  {form.priority}
-                </span>
-              </label>
-              <input
-                type="range"
-                min="1"
-                max="3"
-                step="1"
-                value={form.priority}
-                onChange={(e) => set("priority", e.target.value)}
-                className="w-full"
-              />
-              <div className="flex justify-between text-xs text-slate-500 mt-1">
-                <span>1 (Low)</span>
-                <span>2 (Medium)</span>
-                <span>3 (High)</span>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className="ui-card space-y-4 p-4">
+            <h2 className="font-display text-2xl font-bold text-navy-900">Request details</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="request_type" className="ui-label">Request type</label>
+                <select id="request_type" value={form.request_type} onChange={(e) => set("request_type", e.target.value)} className="ui-input">
+                  {REQUEST_TYPES.map((t) => <option key={t} value={t}>{typeName(t)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="created_day" className="ui-label">Day of week</label>
+                <select id="created_day" value={form.created_day_of_week} onChange={(e) => set("created_day_of_week", e.target.value)} className="ui-input">
+                  {DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                </select>
               </div>
             </div>
+            {sliders.map(slider)}
+          </section>
 
-            <div>
-              <label className="label">
-                Submission Hour:{" "}
-                <span className="text-primary-400 font-bold">
-                  {form.created_hour}:00
-                </span>
-              </label>
-              <input
-                type="range"
-                min="0"
-                max="23"
-                step="1"
-                value={form.created_hour}
-                onChange={(e) => set("created_hour", e.target.value)}
-                className="w-full"
-              />
-              <div className="flex justify-between text-xs text-slate-500 mt-1">
-                <span>0:00</span>
-                <span>12:00</span>
-                <span>23:00</span>
-              </div>
-            </div>
-
-            <div>
-              <label className="label">Day of Week</label>
-              <select
-                value={form.created_day_of_week}
-                onChange={(e) =>
-                  set("created_day_of_week", e.target.value)
-                }
-                className="input-field"
-              >
-                {DAYS.map((d, i) => (
-                  <option key={d} value={i}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="label">
-                Handler Workload:{" "}
-                <span className="text-primary-400 font-bold">
-                  {form.handler_workload}
-                </span>
-              </label>
-              <input
-                type="range"
-                min="1"
-                max="10"
-                step="1"
-                value={form.handler_workload}
-                onChange={(e) => set("handler_workload", e.target.value)}
-                className="w-full"
-              />
-              <div className="flex justify-between text-xs text-slate-500 mt-1">
-                <span>1 (Light)</span>
-                <span>5</span>
-                <span>10 (Heavy)</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Stage Durations */}
-          <div className="card space-y-5">
-            <div className="flex items-center gap-2">
-              <Gauge className="w-4.5 h-4.5 text-accent-400" />
-              <h2 className="text-lg font-semibold text-white">
-                Expected Stage Durations (hours)
-              </h2>
-            </div>
+          <section className="ui-card space-y-3 p-4">
+            <h2 className="font-display text-2xl font-bold text-navy-900">Stage durations (hours)</h2>
             {[
-              ["stage_created_duration", "Created Stage"],
-              ["stage_assigned_duration", "Assigned Stage"],
-              ["stage_verified_duration", "Verified Stage"],
-              ["stage_approved_duration", "Approved Stage"],
-              ["stage_processed_duration", "Processed Stage"],
+              ["stage_created_duration", "Created stage"],
+              ["stage_assigned_duration", "Assigned stage"],
+              ["stage_verified_duration", "Verified stage"],
+              ["stage_approved_duration", "Approved stage"],
+              ["stage_processed_duration", "Processed stage"],
             ].map(([key, label]) => (
-              <div key={key}>
-                <label className="label">{label}</label>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={form[key]}
-                    onChange={(e) => set(key, e.target.value)}
-                    className="input-field w-28"
-                  />
-                  <span className="text-slate-500 text-sm">hrs</span>
-                </div>
+              <div key={key} className="flex items-center justify-between gap-3">
+                <label htmlFor={key} className="text-sm font-medium">{label}</label>
+                <input id={key} type="number" min="0" step="any" value={form[key]}
+                  onChange={(e) => set(key, e.target.value)} className="ui-input w-28 tabular-nums" />
               </div>
             ))}
-
-            {/* Total */}
-            <div className="pt-3 border-t border-white/[0.06]">
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-400 font-medium">
-                  Total Duration
-                </span>
-                <span className="font-bold text-gradient text-lg">
-                  {(
-                    Number(form.stage_created_duration) +
-                    Number(form.stage_assigned_duration) +
-                    Number(form.stage_verified_duration) +
-                    Number(form.stage_approved_duration) +
-                    Number(form.stage_processed_duration)
-                  ).toFixed(1)}{" "}
-                  hrs
-                </span>
-              </div>
-            </div>
-          </div>
+            <p className="flex justify-between border-t border-line pt-3 text-sm">
+              <span className="font-medium text-muted">Total duration</span>
+              <span className="font-semibold tabular-nums text-navy-900">{totalHours.toFixed(1)} hrs</span>
+            </p>
+          </section>
         </div>
 
-        {/* Error */}
         {error && (
-          <div className="mt-4 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl px-4 py-3 text-sm flex items-center gap-2">
-            <TriangleAlert className="w-4 h-4 flex-shrink-0" />
-            {error}
-          </div>
+          <p role="alert" className="ui-error">
+            <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />{error}
+          </p>
         )}
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn-primary mt-6 px-8 py-3 text-base"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              Predicting…
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-5 h-5" />
-              Predict Delay Risk
-            </>
-          )}
+        <button type="submit" disabled={loading} className="ui-btn-primary">
+          {loading
+            ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Predicting…</>
+            : "Predict delay risk"}
         </button>
       </form>
 
       {/* Results */}
       {result?.sla_breached && (
-        <div
-          role="alert"
-          className="mt-6 bg-red-500/15 border border-red-500/40 text-red-300 rounded-xl px-4 py-3 flex items-start gap-3"
-        >
-          <TriangleAlert className="w-5 h-5 flex-shrink-0 mt-0.5" />
+        <div role="alert" className="flex items-start gap-3 rounded-md border-2 border-bad bg-bad/10 px-4 py-3 text-bad">
+          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-bold">Already over SLA</p>
             <p className="text-sm">

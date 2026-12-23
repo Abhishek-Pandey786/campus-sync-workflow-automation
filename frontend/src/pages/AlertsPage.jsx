@@ -1,107 +1,35 @@
 import { useEffect, useState, useCallback } from "react";
 import { getAlerts, triggerScan, escalateRequest } from "../api/alerts";
 import { useAuth } from "../context/AuthContext";
-import {
-  AlertTriangle,
-  AlertOctagon,
-  AlertCircle,
-  CheckCircle2,
-  ShieldAlert,
-  Search,
-  Rocket,
-  Loader2,
-  Timer,
-  Ban,
-} from "lucide-react";
+import PageHeader from "../components/ui/PageHeader";
+import { typeName } from "../components/ui/Badges";
+import { AlertTriangle, AlertOctagon, AlertCircle, CheckCircle2, Search, Loader2 } from "lucide-react";
 
 const URGENCY_CONFIG = {
-  critical: {
-    label: "CRITICAL",
-    bg: "bg-red-500/[0.08]",
-    border: "border-red-500/25",
-    badge: "bg-red-500",
-    icon: AlertOctagon,
-    iconColor: "text-red-400",
-    iconBg: "bg-red-500/15",
-    pulse: true,
-  },
-  high: {
-    label: "HIGH",
-    bg: "bg-orange-500/[0.06]",
-    border: "border-orange-500/20",
-    badge: "bg-orange-500",
-    icon: AlertTriangle,
-    iconColor: "text-orange-400",
-    iconBg: "bg-orange-500/15",
-    pulse: false,
-  },
-  medium: {
-    label: "MEDIUM",
-    bg: "bg-amber-500/[0.05]",
-    border: "border-amber-500/15",
-    badge: "bg-amber-500",
-    icon: AlertCircle,
-    iconColor: "text-amber-400",
-    iconBg: "bg-amber-500/15",
-    pulse: false,
-  },
-  low: {
-    label: "LOW",
-    bg: "bg-emerald-500/[0.05]",
-    border: "border-emerald-500/15",
-    badge: "bg-emerald-500",
-    icon: CheckCircle2,
-    iconColor: "text-emerald-400",
-    iconBg: "bg-emerald-500/15",
-    pulse: false,
-  },
+  critical: { label: "Critical", badge: "border-bad bg-bad text-white", bar: "bg-bad", edge: "border-l-bad", icon: AlertOctagon },
+  high: { label: "High", badge: "border-bad/50 bg-bad/10 text-bad", bar: "bg-bad", edge: "border-l-bad/60", icon: AlertTriangle },
+  medium: { label: "Medium", badge: "border-warn/50 bg-warn/10 text-warn", bar: "bg-warn", edge: "border-l-warn", icon: AlertCircle },
+  low: { label: "Low", badge: "border-ok/50 bg-ok/10 text-ok", bar: "bg-ok", edge: "border-l-ok", icon: CheckCircle2 },
 };
 
 function SlaCountdown({ hours }) {
-  if (hours === null || hours === undefined)
-    return <span className="text-slate-500">—</span>;
-  if (hours <= 0)
-    return (
-      <span className="inline-flex items-center gap-1.5 text-red-400 font-bold text-sm">
-        <Ban className="w-3.5 h-3.5" />
-        Breached {Math.abs(hours).toFixed(1)}h ago
-      </span>
-    );
+  if (hours === null || hours === undefined) return <span className="text-muted">—</span>;
+  if (hours <= 0) return <span className="font-bold text-bad">Breached {Math.abs(hours).toFixed(1)}h ago</span>;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-sm font-medium ${
-        hours < 6
-          ? "text-red-400"
-          : hours < 24
-            ? "text-orange-400"
-            : "text-slate-300"
-      }`}
-    >
-      <Timer className="w-3.5 h-3.5" />
+    <span className={`font-medium ${hours < 6 ? "text-bad" : hours < 24 ? "text-warn" : "text-ink"}`}>
       {hours.toFixed(1)}h left
     </span>
   );
 }
 
-function RiskBar({ score }) {
+function RiskBar({ score, fill }) {
   const pct = Math.round(score * 100);
-  const colour =
-    pct >= 80
-      ? "from-red-500 to-red-600"
-      : pct >= 60
-        ? "from-orange-400 to-orange-500"
-        : "from-amber-400 to-amber-500";
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex-1 bg-white/[0.06] rounded-full h-2 overflow-hidden">
-        <div
-          className={`bg-gradient-to-r ${colour} h-2 rounded-full transition-all duration-700`}
-          style={{ width: `${pct}%` }}
-        />
+    <div className="flex items-center gap-2">
+      <div aria-hidden="true" className="h-2 flex-1 rounded bg-line/60">
+        <div className={`h-2 rounded ${fill}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-xs font-mono text-slate-400 w-10 text-right">
-        {pct}%
-      </span>
+      <span className="w-10 text-right tabular-nums">{pct}%</span>
     </div>
   );
 }
@@ -165,233 +93,118 @@ export default function AlertsPage() {
   }, {});
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div className="page-header">
-          <div className="flex items-center gap-3 mb-1">
-            <div className="w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center">
-              <ShieldAlert className="w-5 h-5 text-red-400" />
-            </div>
-            <div>
-              <h1>Delay Risk Alerts</h1>
-              <p>
-                {alerts.length} high-risk request
-                {alerts.length !== 1 ? "s" : ""} detected
-              </p>
-            </div>
-          </div>
-        </div>
-        {isAdmin && (
-          <button
-            onClick={handleScan}
-            disabled={scanning}
-            className="btn-primary"
-          >
-            {scanning ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Scanning…
-              </>
-            ) : (
-              <>
-                <Search className="w-4 h-4" />
-                Run Alert Scan
-              </>
-            )}
+    <div className="ui space-y-4">
+      <PageHeader
+        eyebrow="Monitoring"
+        title="Delay risk alerts"
+        action={isAdmin && (
+          <button type="button" onClick={handleScan} disabled={scanning} className="ui-btn-primary">
+            {scanning
+              ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Scanning…</>
+              : <><Search className="h-4 w-4" aria-hidden="true" /> Run Alert Scan</>}
           </button>
         )}
-      </div>
+      >
+        <span role="status">{alerts.length} high-risk request{alerts.length !== 1 ? "s" : ""} detected</span>
+      </PageHeader>
 
-      {/* Scan result banner */}
       {scanResult && (
-        <div className="card border border-primary-500/20 bg-primary-500/[0.06]">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-primary-400" />
-            <p className="text-primary-300 font-semibold">Scan complete</p>
-          </div>
-          <p className="text-slate-300 text-sm mt-1.5">
-            Scanned <strong>{scanResult.scanned}</strong> active requests
-            &bull; Flagged <strong>{scanResult.flagged}</strong> &bull; Emails
-            sent <strong>{scanResult.notified}</strong>
-          </p>
-        </div>
+        <p role="status" className="ui-card border-l-4 border-l-navy-900 px-4 py-3 text-sm">
+          <strong>Scan complete.</strong> Scanned {scanResult.scanned} active requests · Flagged {scanResult.flagged} ·
+          Emails sent {scanResult.notified}
+        </p>
       )}
 
-      {/* Error banner */}
       {error && (
-        <div className="card border border-red-500/20 bg-red-500/[0.06]">
-          <div className="flex items-center gap-2">
-            <AlertOctagon className="w-4 h-4 text-red-400" />
-            <p className="text-red-300 text-sm">{error}</p>
-          </div>
-        </div>
+        <p role="alert" className="ui-error">
+          <AlertOctagon className="h-4 w-4 shrink-0" aria-hidden="true" />{error}
+        </p>
       )}
 
-      {/* Summary badges */}
       {alerts.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {["critical", "high", "medium", "low"].map((u) => {
-            const cfg = URGENCY_CONFIG[u];
-            const Icon = cfg.icon;
-            return (
-              <div
-                key={u}
-                className={`card border ${cfg.border} ${cfg.bg} flex items-center gap-3 ${
-                  cfg.pulse ? "animate-pulse-glow" : ""
-                }`}
-              >
-                <div
-                  className={`w-10 h-10 rounded-xl ${cfg.iconBg} flex items-center justify-center`}
-                >
-                  <Icon className={`w-5 h-5 ${cfg.iconColor}`} />
-                </div>
-                <div>
-                  <p className="text-xs text-slate-500 font-medium">
-                    {cfg.label}
-                  </p>
-                  <p className="text-xl font-bold text-white">
-                    {countByUrgency[u] || 0}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <dl className="ui-card grid grid-cols-4">
+          {["critical", "high", "medium", "low"].map((u) => (
+            <div key={u} className="border-r border-line p-3 text-center last:border-r-0">
+              <dt className="text-xs text-muted">{URGENCY_CONFIG[u].label}</dt>
+              <dd className="font-display text-3xl font-bold text-navy-900">{countByUrgency[u] || 0}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
-      {/* Alert cards */}
-      {loading ? (
-        <div className="card text-center py-16">
-          <Loader2 className="w-8 h-8 text-primary-400 animate-spin mx-auto mb-3" />
-          <p className="text-slate-400 text-sm">Loading alerts…</p>
-        </div>
+      {loading && !alerts.length ? (
+        <p role="status" className="ui-card flex items-center justify-center gap-2 p-10 text-sm text-muted">
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Loading alerts…
+        </p>
       ) : alerts.length === 0 ? (
-        <div className="card text-center py-16">
-          <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
-          <p className="text-slate-200 font-semibold">
-            No high-risk requests right now
-          </p>
-          <p className="text-slate-500 text-sm mt-1.5">
-            All active requests are within safe SLA bounds.
-          </p>
+        <div className="ui-card p-10 text-center">
+          <p className="font-semibold text-navy-900">No high-risk requests right now</p>
+          <p className="mt-1 text-sm text-muted">No active request is currently scored as high risk.</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {alerts.map((alert, idx) => {
-            const cfg =
-              URGENCY_CONFIG[alert.urgency] || URGENCY_CONFIG.medium;
+        <ul className="space-y-3">
+          {alerts.map((alert) => {
+            const cfg = URGENCY_CONFIG[alert.urgency] || URGENCY_CONFIG.medium;
             const Icon = cfg.icon;
             return (
-              <div
-                key={alert.request_id}
-                className={`card border ${cfg.border} ${cfg.bg} space-y-4 ${
-                  cfg.pulse ? "animate-pulse-glow" : ""
-                } opacity-0 animate-fade-in`}
-                style={{ animationDelay: `${idx * 80}ms` }}
-              >
-                {/* Top row */}
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-10 h-10 rounded-xl ${cfg.iconBg} flex items-center justify-center flex-shrink-0`}
-                    >
-                      <Icon
-                        className={`w-5 h-5 ${cfg.iconColor}`}
-                      />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-white">
-                        {alert.request_number}
-                      </p>
-                      <p className="text-sm text-slate-400">
-                        {alert.request_type
-                          .replace("_", " ")
-                          .replace(/\b\w/g, (c) => c.toUpperCase())}
-                        {" · "}
-                        <span className="text-slate-300">
-                          {alert.title}
-                        </span>
-                      </p>
-                    </div>
+              <li key={alert.request_id} className={`ui-card space-y-3 border-l-4 p-4 ${cfg.edge}`}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="font-display text-2xl font-bold text-navy-900">Request #{alert.request_id}</h2>
+                    <p className="break-words text-sm text-muted">
+                      {typeName(alert.request_type)} · <span className="text-ink">{alert.title}</span>
+                    </p>
                   </div>
-                  <span
-                    className={`text-xs font-bold px-2.5 py-1 rounded-lg ${cfg.badge} text-white`}
-                  >
-                    {cfg.label}
+                  <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${cfg.badge}`}>
+                    <Icon className="h-3 w-3" aria-hidden="true" />{cfg.label}
                   </span>
                 </div>
 
-                {/* Details grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                   <div>
-                    <p className="text-slate-500 text-xs font-medium mb-1">
-                      Student
-                    </p>
-                    <p className="text-slate-200">{alert.student_name}</p>
+                    <dt className="text-xs text-muted">Student</dt>
+                    <dd className="break-words">{alert.student_name}</dd>
                   </div>
                   <div>
-                    <p className="text-slate-500 text-xs font-medium mb-1">
-                      Stage
-                    </p>
-                    <p className="text-slate-200 capitalize">
-                      {alert.current_stage}
-                    </p>
+                    <dt className="text-xs text-muted">Stage</dt>
+                    <dd className="capitalize">{alert.current_stage}</dd>
                   </div>
                   <div>
-                    <p className="text-slate-500 text-xs font-medium mb-1">
-                      SLA Remaining
-                    </p>
-                    <SlaCountdown hours={alert.hours_remaining} />
+                    <dt className="text-xs text-muted">SLA remaining</dt>
+                    <dd><SlaCountdown hours={alert.hours_remaining} /></dd>
                   </div>
                   <div>
-                    <p className="text-slate-500 text-xs font-medium mb-1.5">
-                      Risk Score
-                    </p>
-                    <RiskBar score={alert.risk_score} />
+                    <dt className="text-xs text-muted">Risk score</dt>
+                    <dd><RiskBar score={alert.risk_score} fill={cfg.bar} /></dd>
                   </div>
-                </div>
+                </dl>
 
-                {/* Admin escalate */}
                 {isAdmin && (
-                  <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-white/[0.06]">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
                     <input
                       type="text"
+                      aria-label={`Escalation notes for request ${alert.request_id}`}
                       placeholder="Escalation notes (optional)"
                       value={notesMap[alert.request_id] || ""}
-                      onChange={(e) =>
-                        setNotesMap((m) => ({
-                          ...m,
-                          [alert.request_id]: e.target.value,
-                        }))
-                      }
-                      className="input-field flex-1 min-w-[200px] text-sm py-2"
+                      onChange={(e) => setNotesMap((m) => ({ ...m, [alert.request_id]: e.target.value }))}
+                      className="ui-input min-w-[180px] flex-1"
                     />
                     <button
-                      onClick={() =>
-                        handleEscalate(alert.request_id)
-                      }
+                      type="button"
+                      onClick={() => handleEscalate(alert.request_id)}
                       disabled={escalating === alert.request_id}
-                      className="btn-primary text-sm py-2 px-4"
+                      className="ui-btn-secondary"
                     >
-                      {escalating === alert.request_id ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          Escalating…
-                        </>
-                      ) : (
-                        <>
-                          <Rocket className="w-3.5 h-3.5" />
-                          Escalate
-                        </>
-                      )}
+                      {escalating === alert.request_id
+                        ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Escalating…</>
+                        : "Escalate"}
                     </button>
                   </div>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

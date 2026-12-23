@@ -24,11 +24,12 @@ npm run build
 
 | Page           | Route          | Description                                              |
 | -------------- | -------------- | -------------------------------------------------------- |
-| Login          | `/login`       | JWT authentication                                       |
-| Dashboard      | `/`            | Stats overview + model status                            |
+| Landing        | `/`            | Public page, shown when signed out                       |
+| Login          | `/login`       | JWT sign-in and student registration                     |
+| Dashboard      | `/`            | Admin home: stats overview + model status                |
 | Requests       | `/requests`    | Browse service requests; click row for timeline          |
 | ML Predictions | `/predictions` | Real-time delay prediction form                          |
-| Analytics      | `/analytics`   | Charts: delay rates, type breakdown, status distribution |
+| Analytics      | `/analytics`   | Charts: requests by type, status and priority            |
 | Alerts         | `/alerts`      | High-risk requests with SLA countdown + admin escalation |
 
 ## Stack
@@ -39,6 +40,9 @@ npm run build
 - **Tailwind CSS** — utility-first styling
 - **Axios** — HTTP client with JWT interceptor
 - **Recharts** — React-native charting library
+- **Fontsource** — self-hosted Cormorant Garamond and Heebo
+
+Photo sources and licences: [public/images/SOURCES.md](public/images/SOURCES.md).
 
 ## Accounts
 
