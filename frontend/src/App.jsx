@@ -1,20 +1,25 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Navbar from "./components/Navbar";
+import LoadingSpinner from "./components/LoadingSpinner";
+import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
-import DashboardPage from "./pages/DashboardPage";
-import RequestsPage from "./pages/RequestsPage";
-import PredictionsPage from "./pages/PredictionsPage";
-import AnalyticsPage from "./pages/AnalyticsPage";
-import AlertsPage from "./pages/AlertsPage";
+
+// Signed-in pages load on demand, so the public pages stay small (no charts)
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const RequestsPage = lazy(() => import("./pages/RequestsPage"));
+const PredictionsPage = lazy(() => import("./pages/PredictionsPage"));
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
+const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 
 function Layout({ children }) {
   return (
     <div className="min-h-screen bg-slate-950 ambient-bg">
       <Navbar />
       <main className="z-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {children}
+        <Suspense fallback={<LoadingSpinner fullPage />}>{children}</Suspense>
       </main>
     </div>
   );
@@ -34,6 +39,12 @@ function HomeRedirect() {
   return isAdmin ? <DashboardPage /> : <Navigate to="/requests" replace />;
 }
 
+/** "/" is the public landing page when signed out, the app home when signed in */
+function Root() {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Layout><HomeRedirect /></Layout> : <LandingPage />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -41,12 +52,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
 
-          {/* Home — admin gets dashboard, student redirected to /requests */}
-          <Route path="/" element={
-            <ProtectedRoute>
-              <Layout><HomeRedirect /></Layout>
-            </ProtectedRoute>
-          } />
+          {/* Signed out: landing. Admin: dashboard. Student: /requests */}
+          <Route path="/" element={<Root />} />
 
           {/* Shared — both roles */}
           <Route path="/requests" element={

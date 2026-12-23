@@ -205,3 +205,48 @@
   40%  { transform: translate(30px, 25px) scale(1.06); }
   100% { transform: translate(-15px, 45px) scale(0.96); }
 }
+
+/* ═════════ Editorial theme: public pages (.public) ═════════ */
+@layer components {
+  .public { @apply min-h-screen bg-cream text-ink font-body antialiased; overflow-x: clip; }
+  .public :focus-visible { outline: 2px solid #8A5608; outline-offset: 2px; }
+  .public .on-dark :focus-visible, .public .on-dark:focus-visible { outline-color: #E8A93A; }
+
+  .pub-wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .eyebrow { @apply text-xs font-semibold uppercase text-gold-700; letter-spacing: 0.14em; }
+  .on-dark .eyebrow, .eyebrow.on-dark { @apply text-gold-400; }
+  .display { @apply font-display font-bold; font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1.05; }
+  .h-section { @apply font-display font-bold text-navy-900; font-size: clamp(1.875rem, 4vw, 2.5rem); line-height: 1.15; }
+  .h-section em, .display em { @apply font-semibold italic; }
+  .h-section em { @apply text-gold-700; }
+  .display em { @apply text-gold-400; }
+
+  .pub-btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded px-6 py-2.5 text-sm font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-60; }
+  .pub-btn-navy { @apply pub-btn bg-navy-900 text-white hover:bg-navy-700; }
+  .pub-btn-gold { @apply pub-btn bg-gold-400 text-navy-900 hover:bg-[#F2BC5A]; }
+  .pub-btn-ghost { @apply pub-btn border border-white/60 text-white hover:bg-white hover:text-navy-900; }
+
+  .pub-link { @apply relative py-1 text-sm font-medium text-navy-900 transition-colors duration-300 hover:text-gold-700; }
+  .pub-link::after { content: ''; @apply absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-gold-400 transition-transform duration-300; }
+  .pub-link:hover::after, .pub-link:focus-visible::after { @apply scale-x-100; }
+
+  .pub-label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  .pub-input { @apply block min-h-[44px] w-full rounded border border-control bg-paper px-3.5 text-ink placeholder:text-muted/70 focus:border-navy-900 focus:ring-1 focus:ring-navy-900; }
+  .pub-error { @apply mb-5 rounded border border-bad/40 bg-bad/5 px-4 py-3 text-sm text-bad; }
+
+  /* Scroll reveal: 0.9s with a slight overshoot */
+  .reveal { opacity: 0; transform: translateY(-24px); transition: opacity .9s ease, transform .9s cubic-bezier(.34, 1.4, .64, 1); }
+  .reveal-left { transform: translateX(-24px); }
+  .reveal-right { transform: translateX(24px); }
+  .reveal.is-visible { opacity: 1; transform: none; }
+
+  .hero-slide { @apply absolute inset-0 h-full w-full object-cover opacity-0; transform: scale(1.06); transition: opacity 1.2s ease, transform 7s linear; }
+  .hero-slide.is-current { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .public *, .public *::before, .public *::after { transition: none !important; animation: none !important; }
+  .reveal { opacity: 1; transform: none; }
+  .hero-slide { transform: none; }
+}

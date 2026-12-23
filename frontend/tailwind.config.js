@@ -8,8 +8,22 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        // Editorial theme (public pages first; the app follows)
+        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        body: ['Heebo', 'system-ui', '-apple-system', 'sans-serif'],
       },
       colors: {
+        navy: { 700: '#243A5E', 900: '#14213D', 950: '#0D1628' },
+        gold: { 400: '#E8A93A', 700: '#8A5608' }, // never gold-400 text on light backgrounds
+        cream: '#FAF6EE',
+        paper: '#FFFFFF',
+        ink: '#1C1F26',
+        muted: '#575D6B',
+        line: '#E4DCCB',
+        control: '#877F6E',
+        ok: '#1E6B43',
+        warn: '#8A5300',
+        bad: '#A4271F',
         primary: {
           50:  '#f0fdfa',
           100: '#ccfbf1',
