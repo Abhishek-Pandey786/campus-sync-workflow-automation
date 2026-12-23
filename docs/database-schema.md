@@ -168,7 +168,7 @@
 
 ### 5. MLPrediction
 
-**Purpose**: Stores ML model predictions for analysis and retraining.
+**Purpose**: Stores ML model predictions for analysis and retraining. Nothing in the application writes to this table at present; alerts use an SLA time rule instead.
 
 **Key Fields**:
 
@@ -231,7 +231,7 @@ CREATE INDEX idx_predictions_time ON ml_predictions(predicted_at);
    - POST /predict/delay (internal call)
    - Extract features from request context
    - Run ML model inference
-   - Insert into `ml_predictions` (predicted_label = "on_time", confidence = 0.85)
+   - The result is returned to the caller and not stored
 
 4. **Admin Assignment**
 

@@ -1,6 +1,6 @@
 import api from "./client";
 
-/** GET /alerts – list all high-risk requests */
+/** GET /alerts – list at-risk and breached requests */
 export const getAlerts = () => api.get("/alerts").then((r) => r.data);
 
 /** POST /alerts/scan – admin-triggered scan + email */

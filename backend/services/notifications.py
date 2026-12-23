@@ -1,6 +1,6 @@
 """
 Email Notification Service (Option A)
-Sends email alerts for high-risk requests via SMTP.
+Sends email alerts for requests close to or past their SLA via SMTP.
 Falls back to console logging when SMTP is not configured.
 """
 
@@ -46,42 +46,36 @@ def _send_smtp(subject: str, html_body: str, to_email: str) -> bool:
         return False
 
 
-def _get_urgency_badge(urgency: str) -> str:
-    colours = {
-        "critical": "#dc2626",
-        "high":     "#ea580c",
-        "medium":   "#ca8a04",
-        "low":      "#16a34a",
-    }
-    colour = colours.get(urgency, "#6b7280")
+def _get_level_badge(level: str) -> str:
+    colour = "#dc2626" if level == "breached" else "#ca8a04"
     return (
         f'<span style="background:{colour};color:white;padding:2px 8px;'
         f'border-radius:4px;font-size:12px;font-weight:bold;">'
-        f'{urgency.upper()}</span>'
+        f'{level.replace("_", " ").upper()}</span>'
     )
 
 
-def notify_high_risk_request(
-    request_id: int,
+def notify_sla_alert(
     request_number: str,
     request_type: str,
     student_name: str,
-    risk_score: float,
-    urgency: str,
-    hours_remaining: Optional[float],
+    level: str,
+    sla_used_percent: float,
+    hours_remaining: float,
     to_email: Optional[str] = None,
 ) -> bool:
     """
-    Send a high-risk delay alert for a service request.
+    Send an SLA alert for a service request.
     Uses NOTIFY_ADMIN_EMAIL if to_email is not provided.
     """
     recipient = to_email or settings.NOTIFY_ADMIN_EMAIL or settings.ADMIN_EMAIL
-    subject = f"⚠️ Delay Alert [{urgency.upper()}]: {request_number} – {request_type.replace('_', ' ').title()}"
+    level_name = level.replace("_", " ")
+    subject = f"⚠️ SLA Alert [{level_name.upper()}]: {request_number} – {request_type.replace('_', ' ').title()}"
 
     hours_label = (
         f"{hours_remaining:.1f} hours remaining"
-        if hours_remaining is not None and hours_remaining > 0
-        else "SLA already breached"
+        if hours_remaining > 0
+        else f"SLA breached {abs(hours_remaining):.1f} hours ago"
     )
 
     html = f"""
@@ -89,13 +83,13 @@ def notify_high_risk_request(
       <div style="max-width:600px;margin:0 auto;background:white;border-radius:8px;
                   box-shadow:0 2px 8px rgba(0,0,0,.1);overflow:hidden;">
         <div style="background:#1e293b;padding:20px 24px;">
-          <h2 style="margin:0;color:white;">⚠️ Workflow Delay Alert</h2>
+          <h2 style="margin:0;color:white;">⚠️ Workflow SLA Alert</h2>
           <p style="margin:4px 0 0;color:#94a3b8;font-size:13px;">
             {datetime.now().strftime('%Y-%m-%d %H:%M')}
           </p>
         </div>
         <div style="padding:24px;">
-          <p>A service request has been flagged as high-risk for delay.</p>
+          <p>A service request is close to or past its SLA.</p>
           <table style="width:100%;border-collapse:collapse;margin:16px 0;">
             <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;width:40%;">Request Number</td>
                 <td style="padding:8px 12px;">{request_number}</td></tr>
@@ -103,10 +97,10 @@ def notify_high_risk_request(
                 <td style="padding:8px 12px;">{request_type.replace('_', ' ').title()}</td></tr>
             <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;">Student</td>
                 <td style="padding:8px 12px;">{student_name}</td></tr>
-            <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;">Risk Score</td>
-                <td style="padding:8px 12px;"><strong>{risk_score*100:.1f}%</strong></td></tr>
-            <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;">Urgency</td>
-                <td style="padding:8px 12px;">{_get_urgency_badge(urgency)}</td></tr>
+            <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;">SLA Used</td>
+                <td style="padding:8px 12px;"><strong>{sla_used_percent:.1f}%</strong></td></tr>
+            <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;">Level</td>
+                <td style="padding:8px 12px;">{_get_level_badge(level)}</td></tr>
             <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;">SLA Status</td>
                 <td style="padding:8px 12px;">{hours_label}</td></tr>
           </table>
@@ -126,9 +120,8 @@ def notify_high_risk_request(
     sent = _send_smtp(subject, html, recipient)
     if not sent:
         logger.warning(
-            f"[ALERT] High-risk request {request_number} | "
-            f"Student={student_name} | Score={risk_score:.2f} | "
-            f"Urgency={urgency} | {hours_label}"
+            f"[ALERT] SLA {level_name} {request_number} | "
+            f"Student={student_name} | Used={sla_used_percent:.1f}% | {hours_label}"
         )
     return sent
 

@@ -27,7 +27,7 @@ graph TD
 * **ML delay prediction (prototype)** — a scikit-learn classifier served by `/predict/delay`, trained offline on synthetic data. See the caveat under [ML Pipeline](#ml-pipeline).
 * **Explanations** — predictions are explained by Google Gemini when `GEMINI_API_KEY` is set and the call succeeds; otherwise by templated fallback text. The model name comes from `GEMINI_MODEL`.
 * **Workflow tracking** — six request stages, with each change written to the `workflow_logs` and `stage_transitions` tables. Deleting a request also deletes its log and transition history and its stored predictions.
-* **Alerts** — admin-triggered risk scan and escalation; email is sent only when SMTP is configured (mock mode otherwise). Students see only their own high-risk requests.
+* **Alerts** — lists active requests that have used 75% of their SLA (`ALERT_AT_RISK_FRACTION`) as *at risk*, and 100% or more as *breached*, counting calendar hours since creation. Admins trigger the scan and can escalate; email is sent only when SMTP is configured (mock mode otherwise). Students see only their own requests.
 * **Access control** — student and admin roles via JWT, with bcrypt password hashing. Public routes: `/auth/register`, `/auth/login`, `/predict/health`, `/predict/model-info`, `/` and `/health`.
 * **Docker Compose** — containers for the Vite dev server, the FastAPI backend and PostgreSQL 15.
 
@@ -123,8 +123,8 @@ campus-sync-workflow-automation/
 
 | Method | Endpoint | Description | Auth Required |
 |---|---|---|---|
-| GET | `/alerts` | High-risk requests (students: own; admins: all) | Yes |
-| POST | `/alerts/scan` | Run a risk scan (Admin only) | Yes |
+| GET | `/alerts` | At-risk and breached requests (students: own; admins: all) | Yes |
+| POST | `/alerts/scan` | Run an SLA scan (Admin only) | Yes |
 | POST | `/alerts/{request_id}/escalate` | Escalate a request (Admin only) | Yes |
 
 ### Health
@@ -173,6 +173,7 @@ campus-sync-workflow-automation/
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration time | `30` |
 | `ALLOWED_ORIGINS` | CORS origins | `http://localhost:5173` |
 | `ML_MODEL_PATH` | Path to saved ML artifacts | `./ml/models/` |
+| `ALERT_AT_RISK_FRACTION` | Share of the SLA used before a request is flagged as at risk (between 0 and 1) | `0.75` |
 | `GEMINI_API_KEY` | Optional Google Gemini API key | `<your-key>` |
 | `GEMINI_MODEL` | Gemini model for explanations; set one your key can use | default in `core/config.py` |
 | `LLM_TIMEOUT_SECONDS` | longest wait for Gemini before the fallback text is used | `12` |
@@ -278,7 +279,7 @@ Tests use a temporary SQLite database and a throwaway key, so they need no `.env
 * Prototype trained on 1,200 synthetic requests. The offline test figures (accuracy 98.68%, F1 0.976) are inflated by target leakage: the label is total duration > SLA, and the features include SLA hours, the stage durations and their sum; handler workload was also generated from the outcome. They are not production performance and do not show that delays can be predicted at submission time.
 * No rate limiting is currently implemented on the API endpoints, making it susceptible to brute force or DoS if exposed publicly without an API gateway.
 * Prediction needs stage durations that are only known after the work has happened.
-* The alert scan scores requests with fixed stage durations and workload, so the score barely reflects a request's real progress.
+* Alerts count calendar hours since creation: weekends and time waiting on the student count against the SLA. Every scan emails every current alert again.
 * Deleting a request removes its history; there is no soft delete.
 * There are no database migrations.
 * `/predict/retrain` cannot find its dataset in the Docker setup.

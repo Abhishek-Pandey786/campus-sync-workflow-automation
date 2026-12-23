@@ -48,7 +48,7 @@ const FEATURES = [
     title: "Process and monitor",
     items: [
       "Assign, advance or reject requests, with a reason on rejection.",
-      "Scan active requests for high delay risk and escalate them.",
+      "Scan active requests that are close to or past their SLA and escalate them.",
       "View charts of requests by type, status and priority.",
     ],
   },

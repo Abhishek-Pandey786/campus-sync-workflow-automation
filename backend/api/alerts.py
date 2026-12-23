@@ -1,6 +1,6 @@
 """
 Alerts API Router (Week 9)
-Endpoints for proactive delay-risk alerts and admin intervention.
+Endpoints for SLA alerts and admin intervention.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,7 +13,7 @@ from db.database import get_db
 from db.models import ServiceRequest, RequestStatus, WorkflowStage, WorkflowLog, UserRole
 from core.dependencies import get_current_user, require_admin
 from db.models import User
-from services.alerts_service import get_high_risk_requests, run_alert_scan
+from services.alerts_service import get_sla_alerts, run_alert_scan, ACTIVE_STATUSES
 from services.notifications import notify_escalation
 
 router = APIRouter()
@@ -31,11 +31,10 @@ class AlertItem(BaseModel):
     status:          str
     current_stage:   str
     priority:        int
-    risk_score:      float
-    risk_percent:    float
-    hours_remaining: Optional[float]
-    urgency:         str
-    sla_hours:       int
+    level:            str    # "at_risk" or "breached"
+    sla_used_percent: float
+    hours_remaining:  float
+    sla_hours:        int
     created_at:      Optional[str]
 
     class Config:
@@ -47,7 +46,7 @@ class ScanResult(BaseModel):
     scanned:    int
     flagged:    int
     notified:   int
-    threshold:  float
+    at_risk_fraction: float
     alerts:     list
 
 
@@ -63,14 +62,14 @@ async def list_alerts(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Return currently active requests with delay-risk ≥ threshold.
+    Return active requests that are at risk or past their SLA.
     Admins see every request; anyone else sees only their own.
-    Sorted by urgency (critical → high → medium → low).
+    Sorted by hours left, so breached requests come first.
     Requires authentication.
     """
     try:
         student_id = None if current_user.role == UserRole.ADMIN else current_user.id
-        return get_high_risk_requests(db, student_id=student_id)
+        return get_sla_alerts(db, student_id=student_id)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -111,6 +110,8 @@ async def escalate_request(
     req = db.query(ServiceRequest).filter(ServiceRequest.id == request_id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Request not found")
+    if req.status not in ACTIVE_STATUSES:
+        raise HTTPException(status_code=400, detail=f"Cannot escalate a {req.status.value} request")
 
     # Bump priority to 3 (high)
     req.priority = 3
@@ -120,7 +121,7 @@ async def escalate_request(
         service_request_id=req.id,
         handler_id=current_user.id,
         stage=req.current_stage,
-        action="Escalated by admin due to delay risk",
+        action="Escalated by admin due to SLA risk",
         notes=body.notes or "",
         handler_workload=0,
     )

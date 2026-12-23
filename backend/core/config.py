@@ -4,7 +4,8 @@ Loads environment variables and provides centralized settings
 """
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
+import logging
 from typing import ClassVar, Optional
 
 
@@ -59,7 +60,10 @@ class Settings(BaseSettings):
     EMAIL_ENABLED: bool = Field(default=False)
 
     # Alert thresholds
-    DELAY_RISK_THRESHOLD: float = Field(default=0.70, description="Min probability to flag as at-risk")
+    ALERT_AT_RISK_FRACTION: float = Field(
+        default=0.75, gt=0, lt=1,
+        description="Share of the SLA used before a request is flagged as at risk",
+    )
     AUTO_SCAN_INTERVAL_MINUTES: int = Field(default=30, description="Background scan interval")
 
     # Values that have been published in this repository, so anyone can sign tokens with them
@@ -78,6 +82,17 @@ class Settings(BaseSettings):
         if len(value) < 32:
             raise ValueError(f"SECRET_KEY must be at least 32 characters; {hint}")
         return value
+
+    @model_validator(mode="before")
+    @classmethod
+    def ignore_removed_settings(cls, data):
+        """A .env written for an older version must not stop the app starting."""
+        if isinstance(data, dict) and data.pop("DELAY_RISK_THRESHOLD", None) is not None:
+            logging.getLogger(__name__).warning(
+                "DELAY_RISK_THRESHOLD is no longer used and was ignored; remove it from .env. "
+                "Alerts are now configured with ALERT_AT_RISK_FRACTION."
+            )
+        return data
 
     # hide_input_in_errors: a rejected value must never appear in the error message
     model_config = SettingsConfigDict(

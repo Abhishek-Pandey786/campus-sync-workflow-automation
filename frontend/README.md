@@ -30,7 +30,7 @@ npm run build
 | Requests       | `/requests`    | Browse service requests; click row for timeline          |
 | ML Predictions | `/predictions` | Real-time delay prediction form                          |
 | Analytics      | `/analytics`   | Charts: requests by type, status and priority            |
-| Alerts         | `/alerts`      | High-risk requests with SLA countdown + admin escalation |
+| Alerts         | `/alerts`      | At-risk and breached requests with SLA countdown + admin escalation |
 
 ## Stack
 
