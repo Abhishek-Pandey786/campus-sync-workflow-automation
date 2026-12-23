@@ -75,7 +75,7 @@ export default function Dialog({ variant = "modal", labelledBy, onClose, childre
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`bg-paper shadow-2xl outline-none motion-reduce:animate-none ${style.panel}`}
+        className={`bg-paper shadow-2xl focus-visible:!outline-none motion-reduce:animate-none ${style.panel}`}
       >
         {children}
       </div>

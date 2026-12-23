@@ -15,6 +15,12 @@ const PRIORITY = {
   3: { label: "High", text: "text-bad", dot: "bg-bad" },
 };
 
+/** Display name of a request type, e.g. "it_support" becomes "IT support" */
+export function typeName(type = "") {
+  if (type === "it_support") return "IT support";
+  return type.charAt(0).toUpperCase() + type.slice(1).replace("_", " ");
+}
+
 export function StatusBadge({ status }) {
   const { className, icon: Icon } = STATUS[status] ?? { className: "border-line text-muted", icon: AlertCircle };
   return (

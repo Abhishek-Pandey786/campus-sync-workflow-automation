@@ -1,6 +1,4 @@
-import { PriorityLabel, StatusBadge } from "./ui/Badges";
-
-const typeName = (req) => req.request_type?.replace("_", " ");
+import { PriorityLabel, StatusBadge, typeName } from "./ui/Badges";
 
 export default function RequestTable({ requests, loading, onRowClick }) {
   // Skeleton on first load only: a refresh keeps the rows, so focus can return to them
@@ -46,13 +44,13 @@ export default function RequestTable({ requests, loading, onRowClick }) {
           {requests.map((req) => (
             <tr key={req.id} onClick={(e) => open(e, req)}>
               <td className="hidden tabular-nums text-muted sm:table-cell">#{req.id}</td>
-              <td className="hidden capitalize md:table-cell">{typeName(req)}</td>
+              <td className="hidden whitespace-nowrap md:table-cell">{typeName(req.request_type)}</td>
               <td className="w-full max-w-0">
                 {/* A click on this button reaches the row's handler */}
                 <button type="button" className="block w-full truncate rounded text-left font-medium text-navy-900">
                   {req.title}
                 </button>
-                <span className="block truncate text-xs capitalize text-muted md:hidden">{typeName(req)}</span>
+                <span className="block truncate text-xs text-muted md:hidden">{typeName(req.request_type)}</span>
               </td>
               <td className="hidden sm:table-cell"><PriorityLabel priority={req.priority} /></td>
               <td><StatusBadge status={req.status} /></td>

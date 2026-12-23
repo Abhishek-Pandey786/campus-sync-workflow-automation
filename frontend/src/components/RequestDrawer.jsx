@@ -6,7 +6,7 @@ import {
 import { getRequest } from "../api/requests";
 import { getWorkflowLogs, assignRequest, advanceStage, rejectRequest } from "../api/workflows";
 import Dialog from "./ui/Dialog";
-import { PriorityLabel, StatusBadge } from "./ui/Badges";
+import { PriorityLabel, StatusBadge, typeName } from "./ui/Badges";
 
 const STAGE_ICONS = {
   created:   ClipboardList,
@@ -104,7 +104,7 @@ function AdminActions({ request, adminId, onActionDone }) {
           <button type="button" onClick={doAdvance} disabled={!!busy} className="ui-btn-primary">
             {busy === "advance"
               ? <><Loader2 className="h-4 w-4 animate-spin" />Advancing…</>
-              : <><ArrowRight className="h-4 w-4" />Advance to <span className="capitalize">{nextStage}</span></>}
+              : <><ArrowRight className="h-4 w-4" /><span>Advance to <span className="capitalize">{nextStage}</span></span></>}
           </button>
         )}
 
@@ -212,8 +212,8 @@ export default function RequestDetailDrawer({ request: initRequest, onClose, isA
           <h2 id="drawer-title" className="font-display text-2xl font-bold text-navy-900">
             {request.request_number ?? `REQ #${request.id}`}
           </h2>
-          <p className="break-words text-sm capitalize text-muted">
-            {request.request_type?.replace("_", " ")} · {request.title}
+          <p className="break-words text-sm text-muted">
+            {typeName(request.request_type)} · {request.title}
           </p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="ui-icon-btn">
