@@ -55,7 +55,7 @@ Login and receive a JWT access token.
   "token_type": "bearer",
   "user": {
     "id": 1,
-    "email": "admin@university.edu",
+    "email": "admin@example.com",
     "full_name": "System Administrator",
     "role": "admin"
   }

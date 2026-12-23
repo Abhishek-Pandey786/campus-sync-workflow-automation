@@ -6,6 +6,7 @@ Run it where the backend settings are available:
     local:   cd backend && python ../scripts/seed_data.py
     Docker:  docker compose run --rm -v ./scripts:/seed:ro \
                  -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD \
+                 -e SEED_ADMIN_EMAIL -e SEED_STUDENT_EMAIL \
                  backend python /seed/seed_data.py
 """
 
@@ -36,6 +37,10 @@ from db.models import (
 ADMIN_PW = os.environ.get("SEED_ADMIN_PASSWORD") or secrets.token_urlsafe(24)
 STUDENT_PW = os.environ.get("SEED_STUDENT_PASSWORD") or secrets.token_urlsafe(24)
 
+# Login emails for the first admin and first student
+ADMIN_EMAIL = os.environ.get("SEED_ADMIN_EMAIL") or "admin@example.com"
+STUDENT_EMAIL = os.environ.get("SEED_STUDENT_EMAIL") or "student@example.com"
+
 
 def seed_users(db: Session):
     """Create initial users (students and admins)"""
@@ -44,7 +49,7 @@ def seed_users(db: Session):
     users = [
         # Admins
         User(
-            email="admin@university.edu",
+            email=ADMIN_EMAIL,
             username="admin",
             hashed_password=get_password_hash(ADMIN_PW),
             full_name="System Administrator",
@@ -52,16 +57,16 @@ def seed_users(db: Session):
             is_active=True
         ),
         User(
-            email="john.admin@university.edu",
-            username="john_admin",
+            email="admin2@example.com",
+            username="admin2",
             hashed_password=get_password_hash(ADMIN_PW),
             full_name="John Admin",
             role=UserRole.ADMIN,
             is_active=True
         ),
         User(
-            email="sarah.admin@university.edu",
-            username="sarah_admin",
+            email="admin3@example.com",
+            username="admin3",
             hashed_password=get_password_hash(ADMIN_PW),
             full_name="Sarah Admin",
             role=UserRole.ADMIN,
@@ -70,32 +75,32 @@ def seed_users(db: Session):
         
         # Students
         User(
-            email="alice.student@university.edu",
-            username="alice_student",
+            email=STUDENT_EMAIL,
+            username="student",
             hashed_password=get_password_hash(STUDENT_PW),
             full_name="Alice Johnson",
             role=UserRole.STUDENT,
             is_active=True
         ),
         User(
-            email="bob.student@university.edu",
-            username="bob_student",
+            email="student2@example.com",
+            username="student2",
             hashed_password=get_password_hash(STUDENT_PW),
             full_name="Bob Smith",
             role=UserRole.STUDENT,
             is_active=True
         ),
         User(
-            email="charlie.student@university.edu",
-            username="charlie_student",
+            email="student3@example.com",
+            username="student3",
             hashed_password=get_password_hash(STUDENT_PW),
             full_name="Charlie Brown",
             role=UserRole.STUDENT,
             is_active=True
         ),
         User(
-            email="diana.student@university.edu",
-            username="diana_student",
+            email="student4@example.com",
+            username="student4",
             hashed_password=get_password_hash(STUDENT_PW),
             full_name="Diana Prince",
             role=UserRole.STUDENT,
@@ -351,8 +356,8 @@ def main():
         print(f"   • Workflow Logs: {db.query(WorkflowLog).count()}")
         print(f"   • Stage Transitions: {db.query(StageTransition).count()}")
         print("\n🔑 Login Credentials:")
-        print("   Admin: admin@university.edu (password: SEED_ADMIN_PASSWORD)")
-        print("   Student: alice.student@university.edu (password: SEED_STUDENT_PASSWORD)")
+        print(f"   Admin: {ADMIN_EMAIL} (password: SEED_ADMIN_PASSWORD)")
+        print(f"   Student: {STUDENT_EMAIL} (password: SEED_STUDENT_PASSWORD)")
         print()
         
     except Exception as e:

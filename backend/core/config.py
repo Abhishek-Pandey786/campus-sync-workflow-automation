@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     MODEL_VERSION: str = Field(default="v1")
     
     # Admin Configuration
-    ADMIN_EMAIL: str = Field(default="admin@university.edu")
+    ADMIN_EMAIL: str = Field(default="admin@example.com")
     ADMIN_PASSWORD: Optional[str] = Field(default=None)  # read by create_admin.py
     
     # Logging

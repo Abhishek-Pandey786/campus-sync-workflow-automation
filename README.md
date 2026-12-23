@@ -231,16 +231,16 @@ The password needs at least 8 characters with an uppercase letter, a lowercase l
 
 ```bash
 # Docker Compose (from the project root)
-docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD backend python /seed/seed_data.py
+docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD -e SEED_ADMIN_EMAIL -e SEED_STUDENT_EMAIL backend python /seed/seed_data.py
 
 # Git Bash on Windows: stop it rewriting the /seed paths
-MSYS_NO_PATHCONV=1 docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD backend python /seed/seed_data.py
+MSYS_NO_PATHCONV=1 docker compose run --rm -v ./scripts:/seed:ro -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD -e SEED_ADMIN_EMAIL -e SEED_STUDENT_EMAIL backend python /seed/seed_data.py
 
 # Local
 cd backend && python ../scripts/seed_data.py
 ```
 
-The demo admin is `admin@university.edu`; a demo student is `alice.student@university.edu`.
+Set `SEED_ADMIN_EMAIL` and `SEED_STUDENT_EMAIL` to choose the email of the first admin and student; otherwise the script uses neutral `example.com` addresses.
 
 ### Local setup without Docker
 

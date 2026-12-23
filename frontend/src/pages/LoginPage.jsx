@@ -146,7 +146,7 @@ export default function LoginPage() {
               <form onSubmit={handleAdminLogin} className="space-y-5">
                 <InputRow icon={Mail} label="Email address" type="email"
                   value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)}
-                  placeholder="admin@university.edu" />
+                  placeholder="you@example.com" />
                 <InputRow icon={Lock} label="Password" type="password"
                   value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
                   placeholder="••••••••" />
@@ -203,7 +203,7 @@ export default function LoginPage() {
                   <form onSubmit={handleStudentLogin} className="space-y-5">
                     <InputRow icon={Mail} label="Email address" type="email"
                       value={stuEmail} onChange={(e) => setStuEmail(e.target.value)}
-                      placeholder="student@university.edu" />
+                      placeholder="you@example.com" />
                     <InputRow icon={Lock} label="Password" type="password"
                       value={stuPassword} onChange={(e) => setStuPassword(e.target.value)}
                       placeholder="••••••••" />
@@ -232,7 +232,7 @@ export default function LoginPage() {
                     <InputRow icon={User} label="Full Name" value={regName}
                       onChange={(e) => setRegName(e.target.value)} placeholder="e.g. Priya Sharma" />
                     <InputRow icon={Mail} label="Email address" type="email" value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)} placeholder="student@university.edu" />
+                      onChange={(e) => setRegEmail(e.target.value)} placeholder="you@example.com" />
                     <InputRow icon={Lock} label="Password" type={showPwd ? "text" : "password"}
                       value={regPassword} onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="Min 8 chars, A-z, 0-9" right={PasswordToggle} />
