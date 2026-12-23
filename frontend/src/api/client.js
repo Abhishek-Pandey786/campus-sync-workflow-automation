@@ -18,7 +18,7 @@ client.interceptors.request.use((config) => {
  * Global response interceptor — handles auth and server errors centrally
  * so individual pages don't need to duplicate this logic.
  *
- * 401 Unauthorized  → clear local storage and redirect to /login
+ * 401 Unauthorized  → clear local storage and redirect to /login (except on sign-in)
  * 403 Forbidden      → enrich the error message for role-based access feedback
  * 5xx Server Error   → enrich the error message so pages can show a friendly banner
  */
@@ -27,7 +27,8 @@ client.interceptors.response.use(
   (error) => {
     const status = error.response?.status
 
-    if (status === 401) {
+    // A 401 from the sign-in request is a wrong password: let the login page show it
+    if (status === 401 && error.config?.url !== '/auth/login') {
       // Token expired or invalid — force re-login
       localStorage.removeItem('token')
       localStorage.removeItem('user')
