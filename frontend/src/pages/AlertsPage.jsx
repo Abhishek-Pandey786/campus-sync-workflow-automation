@@ -302,7 +302,7 @@ export default function AlertsPage() {
                     </div>
                     <div>
                       <p className="font-semibold text-white">
-                        {alert.request_number}
+                        Request #{alert.request_id}
                       </p>
                       <p className="text-sm text-slate-400">
                         {alert.request_type

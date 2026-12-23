@@ -34,7 +34,9 @@ function AdminActions({ request, adminId, onActionDone }) {
 
   const isDone = ["completed","rejected"].includes(request?.status);
 
-  const flash = (m, isErr = false) => {
+  const flash = (text, isErr = false) => {
+    // The API's request numbers carry a fixed year (REQ-2024-…); show the list's ID instead
+    const m = String(text).replace(/REQ-\d{4}-\d+/g, `#${request.id}`);
     if (isErr) setErr(m); else setMsg(m);
     setTimeout(() => { setMsg(null); setErr(null); }, 3000);
   };
@@ -210,7 +212,7 @@ export default function RequestDetailDrawer({ request: initRequest, onClose, isA
       <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-paper px-5 py-4">
         <div className="min-w-0">
           <h2 id="drawer-title" className="font-display text-2xl font-bold text-navy-900">
-            {request.request_number ?? `REQ #${request.id}`}
+            Request #{request.id}
           </h2>
           <p className="break-words text-sm text-muted">
             {typeName(request.request_type)} · {request.title}
