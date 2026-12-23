@@ -16,10 +16,15 @@ const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 
 function Layout({ children }) {
   return (
-    <div className="min-h-screen bg-slate-950 ambient-bg">
+    <div className="app-shell min-h-screen bg-cream font-body">
+      <a href="#content" className="app-skip">Skip to content</a>
       <Navbar />
-      <main className="z-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Suspense fallback={<LoadingSpinner fullPage />}>{children}</Suspense>
+      {/* No z-index on main: the drawer and modal must be able to cover the header */}
+      <main id="content" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {/* Temporary dark panel: pages inside still use the old dark styles until they are redesigned */}
+        <div className="min-h-[70vh] rounded-lg bg-slate-950 p-4 font-sans text-slate-100 sm:p-6">
+          <Suspense fallback={<LoadingSpinner fullPage />}>{children}</Suspense>
+        </div>
       </main>
     </div>
   );
