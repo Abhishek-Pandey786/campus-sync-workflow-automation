@@ -29,7 +29,8 @@ from core.security import get_password_hash
 from db.database import SessionLocal, engine
 from db.models import (
     Base, User, ServiceRequest, WorkflowLog, StageTransition, MLPrediction,
-    UserRole, RequestType, WorkflowStage, RequestStatus
+    UserRole, RequestType, WorkflowStage, RequestStatus,
+    temporary_request_number, format_request_number
 )
 
 # Demo passwords come from the environment. If unset, a random one is used and
@@ -153,7 +154,7 @@ def seed_service_requests(db: Session, users: list):
             assigned_at = datetime.utcnow() - timedelta(days=3)
         
         request = ServiceRequest(
-            request_number=f"REQ-2024-{i:03d}",
+            request_number=temporary_request_number(),
             request_type=request_type,
             title=f"{request_type.value.replace('_', ' ').title()} Request #{i}",
             description=f"Sample {request_type.value} request for testing purposes",
@@ -169,6 +170,9 @@ def seed_service_requests(db: Session, users: list):
         requests.append(request)
     
     db.add_all(requests)
+    db.flush()  # assigns the IDs the request numbers are built from
+    for request in requests:
+        request.request_number = format_request_number(request.created_at, request.id)
     db.commit()
     print(f"✅ Created {len(requests)} service requests")
     return requests

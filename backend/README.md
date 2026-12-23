@@ -40,5 +40,5 @@ Once running: Swagger UI at http://localhost:8000/docs, ReDoc at http://localhos
 ## Notes
 
 - Tables are created at startup (`create_all`); there are no migrations.
-- Alerts: admin-triggered risk scan and escalation; email only when SMTP is configured (mock mode otherwise).
+- Alerts: SLA time-elapsed rule, admin-triggered scan and escalation; email only when SMTP is configured (mock mode otherwise).
 - ML pipeline: prototype on synthetic data (see the metric caveat in the root README).

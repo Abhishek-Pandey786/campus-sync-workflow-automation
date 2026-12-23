@@ -128,7 +128,7 @@ Create a new service request. 🔒 **Student Only**
 | `description` | string | ✅ | Detailed description |
 | `priority` | integer | ✅ | `1` (Low), `2` (Medium), `3` (High) |
 
-**Response:** `201 Created` — ServiceRequestResponse with auto-generated request number (e.g., `REQ-2024-001`)
+**Response:** `201 Created` — ServiceRequestResponse with auto-generated request number `REQ-<creation year>-<ID>` (e.g., `REQ-2026-001`; the year is in UTC, and numbers can have gaps)
 
 ---
 
@@ -321,13 +321,15 @@ Triggers the full training pipeline: data loading → feature engineering → 3-
 Scans are started by an admin; nothing runs on a schedule. Email is sent only when SMTP is configured; otherwise it is logged (mock mode).
 
 ### GET `/alerts`
-Active requests with a predicted delay probability at or above the threshold (default 0.70). 🔒 **Auth Required**. Students see only their own; admins see all.
+Active requests that have used at least `ALERT_AT_RISK_FRACTION` (default 0.75) of their SLA, counted in hours since `created_at`. 🔒 **Auth Required**. Students see only their own; admins see all. The web app's Alerts page is admin-only, so this endpoint is the only way for students to get their alerts.
+
+Each item has `level` (`at_risk`, or `breached` from 100%), `sla_used_percent`, `hours_remaining` (zero or negative once breached) and `sla_hours`, plus the request's ID, number, type, title, student, status, stage, priority and creation time. Completed and rejected requests are never listed.
 
 ### POST `/alerts/scan`
-Run a risk scan, save predictions and send notifications. 🔒 **Admin Only**
+Apply the same rule to every active request and send notifications. Returns `scan_time`, `scanned`, `flagged`, `notified`, `at_risk_fraction` and `alerts`. 🔒 **Admin Only**
 
 ### POST `/alerts/{request_id}/escalate`
-Set the request to high priority, log it and notify. 🔒 **Admin Only**
+Set the request to high priority, log it and notify. Completed and rejected requests return `400`. 🔒 **Admin Only**
 
 ---
 

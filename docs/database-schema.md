@@ -25,7 +25,7 @@
 │  ServiceRequest     │
 ├─────────────────────┤
 │ id (PK)             │
-│ request_number      │ ← REQ-2024-001
+│ request_number      │ ← REQ-2026-001
 │ request_type        │ ← ENUM: certificate, hostel, it_support, library, exam, transcript
 │ title               │
 │ description         │
@@ -112,7 +112,7 @@
 
 **Key Fields**:
 
-- `request_number`: Human-readable unique identifier (e.g., REQ-2024-001)
+- `request_number`: Human-readable unique identifier, `REQ-<creation year>-<id>` (e.g., REQ-2026-001)
 - `request_type`: Category of service (certificate, hostel, IT support, etc.)
 - `current_stage`: Tracks request's position in workflow lifecycle
 - `priority`: Used for queue management and urgency
@@ -168,7 +168,7 @@
 
 ### 5. MLPrediction
 
-**Purpose**: Stores ML model predictions for analysis and retraining.
+**Purpose**: Stores ML model predictions for analysis and retraining. Nothing in the application writes to this table at present; alerts use an SLA time rule instead.
 
 **Key Fields**:
 
@@ -231,7 +231,7 @@ CREATE INDEX idx_predictions_time ON ml_predictions(predicted_at);
    - POST /predict/delay (internal call)
    - Extract features from request context
    - Run ML model inference
-   - Insert into `ml_predictions` (predicted_label = "on_time", confidence = 0.85)
+   - The result is returned to the caller and not stored
 
 4. **Admin Assignment**
 

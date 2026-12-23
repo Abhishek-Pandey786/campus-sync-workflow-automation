@@ -4,7 +4,9 @@ Tests: POST/GET /requests/, GET /requests/{id}, statistics
 """
 
 import pytest
-from db.models import MLPrediction, StageTransition, WorkflowLog
+from db.models import (
+    MLPrediction, ServiceRequest, StageTransition, WorkflowLog, temporary_request_number,
+)
 from tests.conftest import (
     ADMIN_DATA, STUDENT_DATA,
     create_user_in_db, get_token, auth_headers,
@@ -178,3 +180,57 @@ class TestDeleteRequest:
         create_user_in_db(db, other)
         headers = auth_headers(get_token(client, other["email"], other["password"]))
         assert client.delete(f"/requests/{request_id}", headers=headers).status_code == 403
+
+
+class TestRequestNumbers:
+    """REQ-<creation year>-<ID>"""
+
+    PAYLOAD = {
+        "request_type": "it_support",
+        "title": "Laptop cannot connect",
+        "description": "Campus wifi keeps dropping on my laptop.",
+        "priority": 1,
+    }
+
+    def _student(self, client, db):
+        create_user_in_db(db, STUDENT_DATA)
+        return auth_headers(get_token(client, STUDENT_DATA["email"], STUDENT_DATA["password"]))
+
+    def _create(self, client, headers):
+        resp = client.post("/requests/", headers=headers, json=self.PAYLOAD)
+        assert resp.status_code == 201
+        return resp.json()
+
+    def test_number_uses_creation_year_and_id(self, client, db):
+        data = self._create(client, self._student(client, db))
+
+        assert data["request_number"] == f"REQ-{data['created_at'][:4]}-{data['id']:03d}"
+        assert data["updated_at"] is None
+
+    def test_deleted_number_is_not_reused(self, client, db):
+        headers = self._student(client, db)
+        self._create(client, headers)
+        newest = self._create(client, headers)
+        assert client.delete(f"/requests/{newest['id']}", headers=headers).status_code == 204
+
+        replacement = self._create(client, headers)
+
+        assert replacement["id"] > newest["id"]
+        assert replacement["request_number"] != newest["request_number"]
+
+    def test_old_style_numbers_are_left_alone(self, client, db):
+        headers = self._student(client, db)
+        old_id = self._create(client, headers)["id"]
+        db.get(ServiceRequest, old_id).request_number = "REQ-2024-002"
+        db.commit()
+
+        new = self._create(client, headers)
+
+        assert new["request_number"].endswith(f"-{new['id']:03d}")
+        assert client.get(f"/requests/{old_id}", headers=headers).json()["request_number"] == "REQ-2024-002"
+
+    def test_temporary_number_is_unique_and_fits_the_column(self):
+        numbers = {temporary_request_number() for _ in range(1000)}
+
+        assert len(numbers) == 1000
+        assert max(map(len, numbers)) <= ServiceRequest.__table__.c.request_number.type.length

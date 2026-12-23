@@ -5,6 +5,7 @@ CRUD operations for service requests
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy import func, and_, or_
 from typing import List, Optional
 from datetime import datetime, timezone
@@ -13,7 +14,10 @@ import logging
 
 from core.dependencies import get_db, get_current_user, require_admin
 from core.time import as_utc
-from db.models import User, ServiceRequest, WorkflowLog, StageTransition, UserRole, RequestStatus, WorkflowStage
+from db.models import (
+    User, ServiceRequest, WorkflowLog, StageTransition, UserRole, RequestStatus, WorkflowStage,
+    temporary_request_number, format_request_number,
+)
 from schemas.request import (
     ServiceRequestCreate,
     ServiceRequestUpdate,
@@ -26,15 +30,6 @@ from schemas.request import (
 router = APIRouter()
 # uvicorn's logger, so INFO lines are actually emitted by the running server
 logger = logging.getLogger("uvicorn.error")
-
-
-def generate_request_number(db: Session) -> str:
-    """Generate unique request number"""
-    last_request = db.query(ServiceRequest).order_by(ServiceRequest.id.desc()).first()
-    if last_request:
-        last_num = int(last_request.request_number.split('-')[-1])
-        return f"REQ-2024-{last_num + 1:03d}"
-    return "REQ-2024-001"
 
 
 @router.post("/", response_model=ServiceRequestResponse, status_code=status.HTTP_201_CREATED)
@@ -53,12 +48,9 @@ async def create_service_request(
             detail="Only students can create service requests"
         )
     
-    # Generate unique request number
-    request_number = generate_request_number(db)
-    
     # Create service request
     new_request = ServiceRequest(
-        request_number=request_number,
+        request_number=temporary_request_number(),
         request_type=request_data.request_type,
         title=request_data.title,
         description=request_data.description,
@@ -69,6 +61,12 @@ async def create_service_request(
     )
     
     db.add(new_request)
+    # The real number needs the ID and creation time, which the insert assigns
+    db.flush()
+    db.refresh(new_request)
+    new_request.request_number = format_request_number(new_request.created_at, new_request.id)
+    # Numbering is part of creation, so leave updated_at empty
+    flag_modified(new_request, "updated_at")
     db.commit()
     db.refresh(new_request)
     

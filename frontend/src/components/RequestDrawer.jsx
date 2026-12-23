@@ -35,7 +35,7 @@ function AdminActions({ request, adminId, onActionDone }) {
   const isDone = ["completed","rejected"].includes(request?.status);
 
   const flash = (text, isErr = false) => {
-    // The API's request numbers carry a fixed year (REQ-2024-…); show the list's ID instead
+    // Older requests keep REQ-2024-… numbers; show the list's ID for every request
     const m = String(text).replace(/REQ-\d{4}-\d+/g, `#${request.id}`);
     if (isErr) setErr(m); else setMsg(m);
     setTimeout(() => { setMsg(null); setErr(null); }, 3000);
