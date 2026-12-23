@@ -46,7 +46,7 @@ graph TD
 ## Project Structure
 
 ```text
-campus-sync-wokflow-automation/
+campus-sync-workflow-automation/
 ├── backend/                  # FastAPI Application
 │   ├── api/                  # API routers (auth, requests, workflows, predictions, alerts)
 │   ├── core/                 # Configuration and dependencies
@@ -189,8 +189,8 @@ campus-sync-wokflow-automation/
 ### Run with Docker Compose
 
 ```bash
-git clone https://github.com/Abhishek-Pandey786/campus-sync-wokflow-automation.git
-cd campus-sync-wokflow-automation
+git clone https://github.com/Abhishek-Pandey786/campus-sync-workflow-automation.git
+cd campus-sync-workflow-automation
 
 # 1. Create the backend settings file BEFORE starting anything
 cp backend/.env.example backend/.env
