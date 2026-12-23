@@ -8,6 +8,14 @@ Dataset: data/raw/synthetic_requests.csv
 Test Size: 20.0%
 Random State: 42
 
+READ FIRST - OFFLINE RESULTS, SYNTHETIC DATA, LEAKED FEATURES
+  Prototype trained on 1,200 synthetic requests. The offline test
+  figures (accuracy 98.68%, F1 0.976) are inflated by target leakage:
+  the label is total duration > SLA, and the features include SLA
+  hours, the stage durations and their sum; handler workload was also
+  generated from the outcome. They are not production performance and
+  do not show that delays can be predicted at submission time.
+
 ======================================================================
   MODEL PERFORMANCE COMPARISON
 ======================================================================
@@ -87,7 +95,7 @@ weighted avg       0.98      0.98      0.98       228
 
 Selected based on F1 Score: 0.9756
 
-Performance Summary:
+Performance Summary (offline, synthetic data, leaked features - see top):
   - Accuracy:  98.68%
   - Precision: 96.77%
   - Recall:    98.36%

@@ -5,12 +5,12 @@
 
 ## Overview
 
-CampusSync uses a **supervised binary classification** machine learning pipeline to predict whether a university service request will exceed its SLA (Service Level Agreement) deadline. The system was designed to move from reactive firefighting to **proactive intelligent triage**.
+CampusSync uses a **supervised binary classification** machine learning pipeline to predict whether a university service request will exceed its SLA (Service Level Agreement) deadline. It is a prototype trained on synthetic data; see the caveat under Step 5.
 
 **Prediction Target:** `is_delayed` (1 = Will exceed SLA, 0 = Will finish on time)  
 **Model Type:** Binary Classification  
 **Best Model:** Logistic Regression  
-**Training Dataset:** 1,201 synthetic university service request records  
+**Training Dataset:** 1,200 synthetic university service request records  
 
 ---
 
@@ -23,7 +23,7 @@ Feature Engineering (19 features)
     ↓
 StandardScaler (fit on training set)
     ↓
-Model Training (3 algorithms compared)
+Model Training (5 defined; the committed report covers 3)
     ↓
 Best Model Selection (by F1 Score)
     ↓
@@ -39,14 +39,13 @@ Prediction + Gemini LLM Explanation
 ## Step 1: Data Generation
 
 **Script:** `scripts/generate_synthetic_data.py`  
-**Output:** `data/raw/synthetic_requests.csv` (1,201 rows, 149 KB)
+**Output:** `data/raw/synthetic_requests.csv` (1,200 rows, 149 KB)
 
 The synthetic dataset was programmatically generated to reflect real-world university request patterns:
 
 - **Temporal Distribution:** Requests distributed across weekdays with realistic peak hours (10am, 11am, 2-4pm).
 - **Priority Distribution:** Weighted to reflect real demand (Low 40%, Medium 40%, High 20%).
-- **Delay Logic:** `is_delayed = 1` if the total stage duration sum exceeds the SLA limit for that request type.
-- **SLA Utilization Engineering:** `sla_utilization = total_stage_time / sla_hours` is computed as a derived feature to capture the *ratio* of time used to time allowed.
+- **Delay Logic:** `is_delayed = 1` if the total duration exceeds the SLA limit for that request type.
 
 ---
 
@@ -76,9 +75,9 @@ The model was trained on exactly **19 features**. The same 19 features must be c
 | 16 | `stage_approved_duration` | Float | Hours spent in "Approved" stage |
 | 17 | `stage_processed_duration` | Float | Hours spent in "Processed" stage |
 | 18 | `total_stage_time` | Float | Sum of all 5 stage durations |
-| 19 | `sla_utilization` | Float | `total_stage_time / sla_hours` (ratio of time used) |
+| 19 | `final_stage_encoded` | Integer | Label-encoded final stage |
 
-> **Critical:** Features 13–19 are the strongest predictors. The model learned that when `sla_utilization` approaches or exceeds 1.0, a delay is near-certain.
+> **Target leakage:** features 13 onwards are only known after the work has happened, and they largely determine the label. The model is mostly recovering the labelling rule, not forecasting.
 
 ---
 
@@ -110,7 +109,9 @@ The `load_models()` function auto-detects the model type and sets `needs_scaling
 
 **Script:** `scripts/train_models.py`
 
-Three algorithms were trained and evaluated on an 80/20 train-test split (random state = 42):
+The script defines five algorithms. The committed report shows these three, evaluated on an 80/20 train-test split (random state = 42).
+
+> **Read this before the numbers.** Prototype trained on 1,200 synthetic requests. The offline test figures (accuracy 98.68%, F1 0.976) are inflated by target leakage: the label is total duration > SLA, and the features include SLA hours, the stage durations and their sum; handler workload was also generated from the outcome. They are not production performance and do not show that delays can be predicted at submission time.
 
 | Model | Accuracy | Precision | Recall | F1 Score | ROC-AUC |
 |-------|----------|-----------|--------|----------|---------|
@@ -120,10 +121,7 @@ Three algorithms were trained and evaluated on an 80/20 train-test split (random
 
 **Winner Selection Criterion:** Highest **F1 Score** — which balances both precision (avoiding false alarms) and recall (not missing real delays).
 
-**Why Logistic Regression Won:**
-- Highest recall (98.36%) means it misses the fewest real delay cases — critical for a risk-management system.
-- Extraordinary ROC-AUC of 99.95% means the model is almost perfectly separating "on-time" from "delayed" cases.
-- Simpler model = faster inference, better explainability for the LLM layer.
+**Reading the result:** Logistic Regression has the highest F1 of the three. Because of the leakage above, the near-perfect scores say little about which model would do better on information available at submission time.
 
 **Confusion Matrix (Logistic Regression on test set):**
 ```
@@ -131,7 +129,7 @@ Three algorithms were trained and evaluated on an 80/20 train-test split (random
 Actual: On-Time       165                  2
 Actual: Delayed         1                 60
 ```
-Only 3 misclassifications out of 228 test samples.
+Only 3 misclassifications out of 228 test samples (offline, synthetic data, leaked features).
 
 ---
 
@@ -165,7 +163,7 @@ engineer_prediction_features()
     # 1. Encode request_type via label_encoder_type
     # 2. Encode final_stage via label_encoder_stage
     # 3. Map request_type → sla_hours
-    # 4. Compute all 19 features (including sla_utilization)
+    # 4. Compute all 19 features
     # 5. Build DataFrame with feature_columns.pkl ordering
     # 6. Apply scaler only if model needs_scaling
     ↓
@@ -192,9 +190,7 @@ After the ML model returns a probability score, the system passes key contextual
 - The prediction score (e.g., 96.2%)
 - Key risk factors (handler workload, submission day, duration vs SLA)
 
-Gemini returns:
-1. A human-readable **explanation** paragraph
-2. An **actionable recommendation** for the admin
+Gemini returns a short explanation. It is used only when `GEMINI_API_KEY` is set and the call succeeds; otherwise templated fallback text is returned. The model name comes from `GEMINI_MODEL`.
 
 ---
 
@@ -213,7 +209,7 @@ python scripts/train_models.py
 # The new .pkl files will be loaded on the next prediction request
 ```
 
-Or use the admin API endpoint:
+There is also a manual admin endpoint. It reads `data/raw/` relative to the backend working directory, which the Docker setup does not mount, so it fails there:
 ```
 POST /predict/retrain
 Authorization: Bearer <admin_token>

@@ -29,12 +29,11 @@ def register_user(
     db: Session = Depends(get_db)
 ):
     """
-    Register a new user (student or admin)
+    Register a new student account
     
     - **email**: Valid email address (must be unique)
     - **password**: Strong password (min 8 chars, uppercase, lowercase, digit)
     - **full_name**: User's full name
-    - **role**: User role (student or admin)
     """
     # Check if email already exists
     existing_user = db.query(User).filter(User.email == user_data.email).first()
@@ -58,7 +57,7 @@ def register_user(
         username=user_data.username,
         hashed_password=get_password_hash(user_data.password),
         full_name=user_data.full_name,
-        role=user_data.role,
+        role=UserRole.STUDENT,  # never taken from the client; see create_admin.py
         is_active=True
     )
     

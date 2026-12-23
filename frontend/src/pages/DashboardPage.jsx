@@ -164,8 +164,7 @@ export default function DashboardPage() {
               label="Model"
               value={modelInfo?.model_type ?? "Logistic Regression"}
             />
-            <Row label="Accuracy" value="98.68%" highlight="green" />
-            <Row label="F1 Score" value="97.56%" highlight="green" />
+            <p className="text-xs text-slate-400">Prototype model trained on synthetic data</p>
             <Row
               label="Features"
               value={modelInfo?.feature_count ?? 19}

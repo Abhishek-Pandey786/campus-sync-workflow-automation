@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List
-from datetime import datetime
+from datetime import datetime, timezone
 
 from core.dependencies import get_db, get_current_user, require_admin
+from core.time import as_utc
 from db.models import (
     User, ServiceRequest, WorkflowLog, StageTransition,
     UserRole, RequestStatus, WorkflowStage
@@ -69,7 +70,7 @@ async def assign_request(
     # Update request
     old_stage = request.current_stage
     request.assigned_to = assignment.admin_id
-    request.assigned_at = datetime.utcnow()
+    request.assigned_at = datetime.now(timezone.utc)
     request.current_stage = WorkflowStage.ASSIGNED
     request.status = RequestStatus.IN_PROGRESS
     
@@ -90,7 +91,7 @@ async def assign_request(
     db.add(log)
     
     # Create stage transition
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     if old_stage != WorkflowStage.ASSIGNED:
         transition = StageTransition(
             service_request_id=request.id,
@@ -154,7 +155,7 @@ async def advance_stage(
     
     duration = None
     if last_transition:
-        duration = (datetime.utcnow() - last_transition.transitioned_at).total_seconds() / 60  # minutes
+        duration = (datetime.now(timezone.utc) - as_utc(last_transition.transitioned_at)).total_seconds() / 60  # minutes
     
     # Update request
     old_stage = request.current_stage
@@ -163,7 +164,7 @@ async def advance_stage(
     # Update status based on stage
     if next_stage == WorkflowStage.COMPLETED:
         request.status = RequestStatus.COMPLETED
-        request.completed_at = datetime.utcnow()
+        request.completed_at = datetime.now(timezone.utc)
     else:
         request.status = RequestStatus.IN_PROGRESS
     
@@ -188,7 +189,7 @@ async def advance_stage(
     db.add(log)
     
     # Create stage transition
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     transition = StageTransition(
         service_request_id=request.id,
         from_stage=old_stage,
@@ -435,7 +436,7 @@ async def reject_request(
     
     # Update request
     request.status = RequestStatus.REJECTED
-    request.completed_at = datetime.utcnow()
+    request.completed_at = datetime.now(timezone.utc)
     
     # Create workflow log
     log = WorkflowLog(

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import RequestTable from "../components/RequestTable";
 import NewRequestModal from "../components/NewRequestModal";
-import { getRequests } from "../api/requests";
+import { getRequests, getRequest } from "../api/requests";
 import { getWorkflowLogs, assignRequest, advanceStage, rejectRequest } from "../api/workflows";
 import { getMe } from "../api/auth";
 import { useAuth } from "../context/AuthContext";
@@ -220,10 +220,17 @@ function RequestDetailDrawer({ request: initRequest, onClose, isAdmin, adminId, 
   }, [request?.id]);
 
   const handleActionDone = async () => {
-    // Refresh the parent list and re-fetch this request's latest state
+    // Refresh the parent list
     onRefresh();
-    // Re-fetch logs
-    loadLogs(request);
+    // Re-fetch this request's latest state to avoid stale closure bugs
+    try {
+      const updatedReq = await getRequest(request.id);
+      setRequest(updatedReq);
+      loadLogs(updatedReq);
+    } catch (e) {
+      console.error("Failed to re-fetch request details:", e);
+      loadLogs(request);
+    }
   };
 
   if (!request) return null;

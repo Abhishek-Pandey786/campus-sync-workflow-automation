@@ -19,13 +19,28 @@ class TestRegister:
             "email": "new@university.edu",
             "password": "Secure@123",
             "full_name": "New Student",
-            "role": "student",
         })
         assert resp.status_code == 201
         data = resp.json()
         assert data["email"] == "new@university.edu"
         assert data["role"] == "student"
         assert "hashed_password" not in data  # password must never be exposed
+
+    def test_register_ignores_client_supplied_admin_role(self, client):
+        """Asking for role=admin still creates a student with no admin access."""
+        password = "Sneaky1password"
+        resp = client.post("/auth/register", json={
+            "email": "sneaky@university.edu",
+            "password": password,
+            "full_name": "Sneaky User",
+            "role": "admin",
+        })
+        assert resp.status_code == 201
+        assert resp.json()["role"] == "student"
+
+        token = get_token(client, "sneaky@university.edu", password)
+        resp = client.get("/auth/users", headers=auth_headers(token))
+        assert resp.status_code == 403
 
     def test_register_duplicate_email_fails(self, client, db):
         """Registering with an already-used email returns 400."""
@@ -34,7 +49,6 @@ class TestRegister:
             "email": STUDENT_DATA["email"],
             "password": "Another@123",
             "full_name": "Duplicate User",
-            "role": "student",
         })
         assert resp.status_code == 400
         assert "already registered" in resp.json()["detail"].lower()
@@ -45,7 +59,6 @@ class TestRegister:
             "email": "weak@university.edu",
             "password": "alllower1",   # no uppercase
             "full_name": "Weak Password",
-            "role": "student",
         })
         assert resp.status_code == 422  # Unprocessable Entity
 
@@ -55,7 +68,6 @@ class TestRegister:
             "email": "incomplete@university.edu",
             # 'password' is missing
             "full_name": "Incomplete",
-            "role": "student",
         })
         assert resp.status_code == 422
 

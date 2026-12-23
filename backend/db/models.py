@@ -91,9 +91,9 @@ class ServiceRequest(Base):
     # Relationships
     student = relationship("User", back_populates="service_requests", foreign_keys=[student_id])
     assigned_admin = relationship("User", back_populates="assigned_requests", foreign_keys=[assigned_to])
-    workflow_logs = relationship("WorkflowLog", back_populates="service_request")
-    stage_transitions = relationship("StageTransition", back_populates="service_request")
-    predictions = relationship("MLPrediction", back_populates="service_request")
+    workflow_logs = relationship("WorkflowLog", back_populates="service_request", cascade="all, delete-orphan")
+    stage_transitions = relationship("StageTransition", back_populates="service_request", cascade="all, delete-orphan")
+    predictions = relationship("MLPrediction", back_populates="service_request", cascade="all, delete-orphan")
 
 
 class WorkflowLog(Base):
@@ -101,7 +101,7 @@ class WorkflowLog(Base):
     __tablename__ = "workflow_logs"
     
     id = Column(Integer, primary_key=True, index=True)
-    service_request_id = Column(Integer, ForeignKey("service_requests.id"), nullable=False, index=True)
+    service_request_id = Column(Integer, ForeignKey("service_requests.id", ondelete="CASCADE"), nullable=False, index=True)
     handler_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # Admin who performed action
     stage = Column(Enum(WorkflowStage), nullable=False)
     action = Column(String(255), nullable=False)  # e.g., "Stage advanced to Verified"
@@ -120,7 +120,7 @@ class StageTransition(Base):
     __tablename__ = "stage_transitions"
     
     id = Column(Integer, primary_key=True, index=True)
-    service_request_id = Column(Integer, ForeignKey("service_requests.id"), nullable=False, index=True)
+    service_request_id = Column(Integer, ForeignKey("service_requests.id", ondelete="CASCADE"), nullable=False, index=True)
     from_stage = Column(Enum(WorkflowStage), nullable=True)  # NULL for initial creation
     to_stage = Column(Enum(WorkflowStage), nullable=False)
     transition_duration = Column(Float, nullable=True)  # Minutes spent in from_stage
@@ -138,7 +138,7 @@ class MLPrediction(Base):
     __tablename__ = "ml_predictions"
     
     id = Column(Integer, primary_key=True, index=True)
-    service_request_id = Column(Integer, ForeignKey("service_requests.id"), nullable=False, index=True)
+    service_request_id = Column(Integer, ForeignKey("service_requests.id", ondelete="CASCADE"), nullable=False, index=True)
     prediction_type = Column(String(50), default="delay_classification")  # Type of prediction
     predicted_label = Column(String(50), nullable=False)  # "delayed" or "on_time"
     confidence_score = Column(Float, nullable=False)  # 0.0 to 1.0

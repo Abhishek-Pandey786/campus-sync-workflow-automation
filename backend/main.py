@@ -6,6 +6,7 @@ Intelligent Workflow Automation and Delay Prediction System
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import logging
 
 from core.config import settings
 from db.database import engine, Base
@@ -14,23 +15,26 @@ from db.database import engine, Base
 from api import auth, requests, workflows, predictions, alerts
 # from api import analytics  # Week 8
 
+# uvicorn's logger, so INFO lines are emitted by the running server
+logger = logging.getLogger("uvicorn.error")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events"""
     # Startup
-    print("🚀 Starting Workflow Automation System...")
-    print(f"📊 Environment: {settings.ENVIRONMENT}")
-    print(f"🗄️  Database: {settings.DATABASE_URL.split('@')[-1]}")  # Hide credentials
+    logger.info("Starting Workflow Automation System")
+    logger.info("Environment: %s", settings.ENVIRONMENT)
+    logger.info("Database: %s", settings.DATABASE_URL.split('@')[-1])  # Hide credentials
     
     # Create database tables
     Base.metadata.create_all(bind=engine)
-    print("✅ Database tables created/verified")
+    logger.info("Database tables created/verified")
     
     yield
     
     # Shutdown
-    print("🛑 Shutting down application...")
+    logger.info("Shutting down application")
 
 
 # Initialize FastAPI app

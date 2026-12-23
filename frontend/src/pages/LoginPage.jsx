@@ -26,15 +26,15 @@ function InputRow({ icon: Icon, label, type = "text", value, onChange, placehold
 }
 
 export default function LoginPage() {
-  const { login, register, isAuthenticated, loading, error } = useAuth();
+  const { login, register, clearError, isAuthenticated, loading, error } = useAuth();
 
   /* ── Role & sub-tab state ── */
   const [role, setRole] = useState("admin");       // "admin" | "student"
   const [studentTab, setStudentTab] = useState("login"); // "login" | "register"
 
-  /* ── Admin fields (prefilled for demo) ── */
-  const [adminEmail, setAdminEmail]       = useState("admin@university.edu");
-  const [adminPassword, setAdminPassword] = useState("Admin@123");
+  /* ── Admin fields ── */
+  const [adminEmail, setAdminEmail]       = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
 
   /* ── Student Sign-In fields ── */
   const [stuEmail, setStuEmail]       = useState("");
@@ -53,12 +53,12 @@ export default function LoginPage() {
   /* ── Handlers ── */
   const handleAdminLogin = async (e) => {
     e.preventDefault();
-    await login(adminEmail, adminPassword);
+    await login(adminEmail, adminPassword, "admin");
   };
 
   const handleStudentLogin = async (e) => {
     e.preventDefault();
-    await login(stuEmail, stuPassword);
+    await login(stuEmail, stuPassword, "student");
   };
 
   const handleRegister = async (e) => {
@@ -105,7 +105,7 @@ export default function LoginPage() {
             { key: "admin",   label: "Admin Portal",   icon: ShieldCheck },
             { key: "student", label: "Student Portal",  icon: BookOpen },
           ].map(({ key, label, icon: Icon }) => (
-            <button key={key} onClick={() => setRole(key)}
+            <button key={key} onClick={() => { setRole(key); clearError(); }}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-xl transition-all duration-300 ${
                 role === key
                   ? key === "admin"
@@ -146,7 +146,7 @@ export default function LoginPage() {
               <form onSubmit={handleAdminLogin} className="space-y-5">
                 <InputRow icon={Mail} label="Email address" type="email"
                   value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)}
-                  placeholder="admin@university.edu" />
+                  placeholder="you@example.com" />
                 <InputRow icon={Lock} label="Password" type="password"
                   value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)}
                   placeholder="••••••••" />
@@ -157,9 +157,6 @@ export default function LoginPage() {
                 </button>
               </form>
 
-              <div className="mt-5 pt-5 border-t border-white/[0.06] text-xs text-slate-500 text-center">
-                Demo: <span className="text-slate-400">admin@university.edu</span> / <span className="text-slate-400">Admin@123</span>
-              </div>
             </div>
           )}
 
@@ -206,7 +203,7 @@ export default function LoginPage() {
                   <form onSubmit={handleStudentLogin} className="space-y-5">
                     <InputRow icon={Mail} label="Email address" type="email"
                       value={stuEmail} onChange={(e) => setStuEmail(e.target.value)}
-                      placeholder="student@university.edu" />
+                      placeholder="you@example.com" />
                     <InputRow icon={Lock} label="Password" type="password"
                       value={stuPassword} onChange={(e) => setStuPassword(e.target.value)}
                       placeholder="••••••••" />
@@ -235,7 +232,7 @@ export default function LoginPage() {
                     <InputRow icon={User} label="Full Name" value={regName}
                       onChange={(e) => setRegName(e.target.value)} placeholder="e.g. Priya Sharma" />
                     <InputRow icon={Mail} label="Email address" type="email" value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)} placeholder="student@university.edu" />
+                      onChange={(e) => setRegEmail(e.target.value)} placeholder="you@example.com" />
                     <InputRow icon={Lock} label="Password" type={showPwd ? "text" : "password"}
                       value={regPassword} onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="Min 8 chars, A-z, 0-9" right={PasswordToggle} />

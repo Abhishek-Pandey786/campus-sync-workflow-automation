@@ -9,7 +9,7 @@
 
 ## Introduction
 
-CampusSync is an intelligent university service request management portal. It digitizes the process of submitting, tracking, and fulfilling campus service requests (certificates, transcripts, IT support, hostel, library, and exam queries) and uses real-time Machine Learning to predict delays before they happen.
+CampusSync is an intelligent university service request management portal. It digitizes the process of submitting, tracking, and fulfilling campus service requests (certificates, transcripts, IT support, hostel, library, and exam queries) It also includes a prototype Machine Learning model that estimates whether a request will exceed its SLA from the stage durations entered on the Predictions page.
 
 There are two types of users in the system:
 - 🎓 **Students** — Submit and track their service requests
@@ -105,7 +105,7 @@ Click any row to see the **full details**, including the current workflow stage 
 
 Navigate to **"Predictions"** in the navigation bar to access the AI prediction tool.
 
-This tool lets you estimate whether your request is likely to face a delay before you even submit it.
+This is a prototype trained on synthetic data. It asks for stage durations, which are not known before a request is processed, so treat the result as an illustration rather than a forecast.
 
 1. Select a **Request Type** from the dropdown.
 2. Set the **Priority Level** using the slider.
@@ -117,7 +117,7 @@ This tool lets you estimate whether your request is likely to face a delay befor
 The AI will show you:
 - A **Delay Probability %** on a circular gauge
 - A **Risk Level** (Low / Medium / High) color indicator
-- A **Gemini AI Explanation** explaining the key risk factors
+- An **explanation** of the main risk factors (written by Gemini when configured, otherwise templated text)
 - A **Recommendation** on what action to take
 
 **Quick Presets:** Use the `Low Risk`, `Medium Risk`, and `High Risk` buttons to auto-fill example scenarios.
@@ -129,7 +129,7 @@ The AI will show you:
 ### 1. Signing In
 
 1. On the login page, **"Admin Portal"** is selected by default.
-2. Your credentials are prefilled for demo purposes.
+2. Enter the email and password of an admin account.
 3. Click **"Sign In as Admin"** to access the full administrative dashboard.
 
 ---
@@ -185,11 +185,11 @@ In the request detail drawer, the **Action Panel** contains three actions:
 
 ---
 
-### 5. AI-Powered Alerts
+### 5. Alerts
 
 Navigate to **"Alerts"** in the navbar.
 
-The alerts page automatically surfaces requests that the ML model has flagged as **High Risk** (>70% probability of missing their SLA deadline). Use this page for daily triage — prioritise these requests first.
+The alerts page lists active requests that the model scores as high risk (0.70 or above by default). Admins can run a scan, which saves predictions and notifies by email if SMTP is configured, and can escalate a request. Nothing runs on a schedule. Students see only their own requests.
 
 ---
 

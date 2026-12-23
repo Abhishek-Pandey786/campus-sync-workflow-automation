@@ -151,18 +151,21 @@ def _save_prediction(db: Session, req: ServiceRequest, score: float) -> None:
         db.rollback()
 
 
-def get_high_risk_requests(db: Session) -> List[Dict]:
+def get_high_risk_requests(db: Session, student_id: Optional[int] = None) -> List[Dict]:
     """
     Return current high-risk requests without triggering notifications.
     Useful for the GET /alerts endpoint.
+    Pass student_id to restrict the result to that student's own requests.
     """
     models = _load_models()
 
-    active_requests = (
+    query = (
         db.query(ServiceRequest)
         .filter(ServiceRequest.status.in_([RequestStatus.PENDING, RequestStatus.IN_PROGRESS]))
-        .all()
     )
+    if student_id is not None:
+        query = query.filter(ServiceRequest.student_id == student_id)
+    active_requests = query.all()
 
     high_risk = []
     for req in active_requests:

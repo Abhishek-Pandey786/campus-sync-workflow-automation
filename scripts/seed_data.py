@@ -1,31 +1,45 @@
 """
 Database Seed Script
-Populates database with initial test data for development
+Populates the database with demo users and requests for development.
+
+Run it where the backend settings are available:
+    local:   cd backend && python ../scripts/seed_data.py
+    Docker:  docker compose run --rm -v ./scripts:/seed:ro \
+                 -e SEED_ADMIN_PASSWORD -e SEED_STUDENT_PASSWORD \
+                 -e SEED_ADMIN_EMAIL -e SEED_STUDENT_EMAIL \
+                 backend python /seed/seed_data.py
 """
 
 import sys
 import os
+import secrets
 
-# Add backend directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Make the backend packages importable: <repo>/backend in a checkout,
+# or the working directory (/app) inside the backend container.
+_REPO_BACKEND = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend")
+for _path in (_REPO_BACKEND, os.getcwd()):
+    if os.path.isfile(os.path.join(_path, "db", "database.py")):
+        sys.path.insert(0, _path)
+        break
 
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-from passlib.context import CryptContext
 
-from backend.db.database import SessionLocal, engine
-from backend.db.models import (
+from core.security import get_password_hash
+from db.database import SessionLocal, engine
+from db.models import (
     Base, User, ServiceRequest, WorkflowLog, StageTransition, MLPrediction,
     UserRole, RequestType, WorkflowStage, RequestStatus
 )
 
-# Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Demo passwords come from the environment. If unset, a random one is used and
+# never printed, so those accounts exist but cannot be logged into.
+ADMIN_PW = os.environ.get("SEED_ADMIN_PASSWORD") or secrets.token_urlsafe(24)
+STUDENT_PW = os.environ.get("SEED_STUDENT_PASSWORD") or secrets.token_urlsafe(24)
 
-
-def hash_password(password: str) -> str:
-    """Hash a password"""
-    return pwd_context.hash(password)
+# Login emails for the first admin and first student
+ADMIN_EMAIL = os.environ.get("SEED_ADMIN_EMAIL") or "admin@example.com"
+STUDENT_EMAIL = os.environ.get("SEED_STUDENT_EMAIL") or "student@example.com"
 
 
 def seed_users(db: Session):
@@ -35,25 +49,25 @@ def seed_users(db: Session):
     users = [
         # Admins
         User(
-            email="admin@university.edu",
+            email=ADMIN_EMAIL,
             username="admin",
-            hashed_password=hash_password("Admin@123"),
+            hashed_password=get_password_hash(ADMIN_PW),
             full_name="System Administrator",
             role=UserRole.ADMIN,
             is_active=True
         ),
         User(
-            email="john.admin@university.edu",
-            username="john_admin",
-            hashed_password=hash_password("Admin@123"),
+            email="admin2@example.com",
+            username="admin2",
+            hashed_password=get_password_hash(ADMIN_PW),
             full_name="John Admin",
             role=UserRole.ADMIN,
             is_active=True
         ),
         User(
-            email="sarah.admin@university.edu",
-            username="sarah_admin",
-            hashed_password=hash_password("Admin@123"),
+            email="admin3@example.com",
+            username="admin3",
+            hashed_password=get_password_hash(ADMIN_PW),
             full_name="Sarah Admin",
             role=UserRole.ADMIN,
             is_active=True
@@ -61,33 +75,33 @@ def seed_users(db: Session):
         
         # Students
         User(
-            email="alice.student@university.edu",
-            username="alice_student",
-            hashed_password=hash_password("Student@123"),
+            email=STUDENT_EMAIL,
+            username="student",
+            hashed_password=get_password_hash(STUDENT_PW),
             full_name="Alice Johnson",
             role=UserRole.STUDENT,
             is_active=True
         ),
         User(
-            email="bob.student@university.edu",
-            username="bob_student",
-            hashed_password=hash_password("Student@123"),
+            email="student2@example.com",
+            username="student2",
+            hashed_password=get_password_hash(STUDENT_PW),
             full_name="Bob Smith",
             role=UserRole.STUDENT,
             is_active=True
         ),
         User(
-            email="charlie.student@university.edu",
-            username="charlie_student",
-            hashed_password=hash_password("Student@123"),
+            email="student3@example.com",
+            username="student3",
+            hashed_password=get_password_hash(STUDENT_PW),
             full_name="Charlie Brown",
             role=UserRole.STUDENT,
             is_active=True
         ),
         User(
-            email="diana.student@university.edu",
-            username="diana_student",
-            hashed_password=hash_password("Student@123"),
+            email="student4@example.com",
+            username="student4",
+            hashed_password=get_password_hash(STUDENT_PW),
             full_name="Diana Prince",
             role=UserRole.STUDENT,
             is_active=True
@@ -296,6 +310,8 @@ def main():
     print("🌱 DATABASE SEEDING STARTED")
     print("="*50 + "\n")
     
+    engine.echo = False  # DEBUG mode would log SQL parameters, including password hashes
+
     # Create tables if they don't exist
     Base.metadata.create_all(bind=engine)
     
@@ -307,7 +323,10 @@ def main():
         existing_users = db.query(User).count()
         if existing_users > 0:
             print("⚠️  Database already contains data!")
-            response = input("Do you want to clear and reseed? (yes/no): ")
+            try:
+                response = input("Do you want to clear and reseed? (yes/no): ")
+            except EOFError:  # no terminal attached: never delete data
+                response = "no"
             if response.lower() != 'yes':
                 print("❌ Seeding cancelled")
                 return
@@ -337,8 +356,8 @@ def main():
         print(f"   • Workflow Logs: {db.query(WorkflowLog).count()}")
         print(f"   • Stage Transitions: {db.query(StageTransition).count()}")
         print("\n🔑 Login Credentials:")
-        print("   Admin: admin@university.edu / Admin@123")
-        print("   Student: alice.student@university.edu / Student@123")
+        print(f"   Admin: {ADMIN_EMAIL} (password: SEED_ADMIN_PASSWORD)")
+        print(f"   Student: {STUDENT_EMAIL} (password: SEED_STUDENT_PASSWORD)")
         print()
         
     except Exception as e:

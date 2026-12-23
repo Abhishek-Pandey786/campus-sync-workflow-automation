@@ -244,6 +244,12 @@ def save_models_and_report(results, best_model_name, feature_columns, X_test, y_
         f.write(f"Dataset: {DATA_FILE}\n")
         f.write(f"Test Size: {TEST_SIZE*100}%\n")
         f.write(f"Random State: {RANDOM_STATE}\n\n")
+        f.write("READ FIRST - OFFLINE RESULTS, SYNTHETIC DATA, LEAKED FEATURES\n")
+        f.write("  Prototype trained on synthetic requests. The offline test figures below are\n")
+        f.write("  inflated by target leakage: the label is total duration > SLA, and the features\n")
+        f.write("  include SLA hours, the stage durations and their sum; handler workload was also\n")
+        f.write("  generated from the outcome. They are not production performance and do not show\n")
+        f.write("  that delays can be predicted at submission time.\n\n")
         
         f.write("="*70 + "\n")
         f.write("  MODEL PERFORMANCE COMPARISON\n")
@@ -272,7 +278,7 @@ def save_models_and_report(results, best_model_name, feature_columns, X_test, y_
         
         best_metrics = results[best_model_name]['metrics']
         f.write(f"Selected based on F1 Score: {best_metrics['f1']:.4f}\n\n")
-        f.write(f"Performance Summary:\n")
+        f.write(f"Performance Summary (offline, synthetic data, leaked features - see top):\n")
         f.write(f"  - Accuracy:  {best_metrics['accuracy']*100:.2f}%\n")
         f.write(f"  - Precision: {best_metrics['precision']*100:.2f}%\n")
         f.write(f"  - Recall:    {best_metrics['recall']*100:.2f}%\n")
