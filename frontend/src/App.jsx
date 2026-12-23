@@ -47,7 +47,7 @@ function HomeRedirect() {
 /** "/" is the public landing page when signed out, the app home when signed in */
 function Root() {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <Layout><HomeRedirect /></Layout> : <LandingPage />;
+  return isAuthenticated ? <Layout light><HomeRedirect /></Layout> : <LandingPage />;
 }
 
 export default function App() {

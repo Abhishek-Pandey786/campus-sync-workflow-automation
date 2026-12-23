@@ -16,9 +16,7 @@ import { getRequests } from "../api/requests";
 import { SkeletonCard } from "../components/LoadingSpinner";
 import {
   BarChart3,
-  TrendingUp,
   AlertTriangle,
-  CheckCircle2,
   InboxIcon,
 } from "lucide-react";
 
@@ -123,8 +121,6 @@ export default function AnalyticsPage() {
   }
 
   const total = requests.length;
-  const delayed = requests.filter((r) => r.is_delayed).length;
-
   // Data sets
   const byType = Object.entries(
     requests.reduce((acc, r) => {
@@ -133,22 +129,10 @@ export default function AnalyticsPage() {
     }, {})
   ).map(([name, value]) => ({ name: name.replace("_", " "), value }));
 
-  const delayByType = Object.entries(
-    requests.reduce((acc, r) => {
-      if (!acc[r.request_type]) acc[r.request_type] = { total: 0, delayed: 0 };
-      acc[r.request_type].total++;
-      if (r.is_delayed) acc[r.request_type].delayed++;
-      return acc;
-    }, {})
-  ).map(([name, { total, delayed }]) => ({
-    name: name.replace("_", " "),
-    rate: total ? +((delayed / total) * 100).toFixed(1) : 0,
-  }));
-
   const byPriority = [
-    { name: "High (3)", ...countDelayed(requests.filter((r) => r.priority === 3)) },
-    { name: "Medium (2)", ...countDelayed(requests.filter((r) => r.priority === 2)) },
-    { name: "Low (1)", ...countDelayed(requests.filter((r) => r.priority === 1)) },
+    { name: "High (3)",   value: requests.filter((r) => r.priority === 3).length },
+    { name: "Medium (2)", value: requests.filter((r) => r.priority === 2).length },
+    { name: "Low (1)",    value: requests.filter((r) => r.priority === 1).length },
   ];
 
   const statusData = Object.entries(
@@ -159,10 +143,7 @@ export default function AnalyticsPage() {
   ).map(([name, value]) => ({ name, value }));
 
   const summaryCards = [
-    { label: "Total",      value: total,            color: "text-primary-400", icon: BarChart3,    iconBg: "bg-primary-500/15" },
-    { label: "Delayed",    value: delayed,           color: "text-red-400",     icon: AlertTriangle, iconBg: "bg-red-500/15" },
-    { label: "Delay Rate", value: `${total ? ((delayed / total) * 100).toFixed(1) : 0}%`, color: "text-accent-400", icon: TrendingUp, iconBg: "bg-accent-500/15" },
-    { label: "On-Time",    value: total - delayed,   color: "text-emerald-400", icon: CheckCircle2, iconBg: "bg-emerald-500/15" },
+    { label: "Total", value: total, color: "text-primary-400", icon: BarChart3, iconBg: "bg-primary-500/15" },
   ];
 
   const hasData = total > 0;
@@ -222,26 +203,6 @@ export default function AnalyticsPage() {
           )}
         </div>
 
-        {/* Delay Rate by Type */}
-        <div className="card">
-          <h2 className="text-base font-semibold text-white mb-4">Delay Rate by Type (%)</h2>
-          {!hasData ? <EmptyChart /> : (
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart
-                data={delayByType}
-                margin={{ top: 4, right: 10, left: -20, bottom: 0 }}
-                style={{ background: "transparent" }}
-              >
-                <CartesianGrid {...gridStyle} />
-                <XAxis dataKey="name" tick={axisStyle} axisLine={axisBorder} tickLine={false} />
-                <YAxis tick={axisStyle} unit="%" axisLine={axisBorder} tickLine={false} />
-                <Tooltip contentStyle={tooltipStyle} formatter={(v) => `${v}%`} cursor={{ fill: "rgba(245,158,11,0.06)" }} />
-                <Bar dataKey="rate" fill="#f59e0b" radius={[6, 6, 0, 0]} maxBarSize={50} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-
         {/* Status Distribution */}
         <div className="card">
           <h2 className="text-base font-semibold text-white mb-4">Status Distribution</h2>
@@ -275,9 +236,9 @@ export default function AnalyticsPage() {
           )}
         </div>
 
-        {/* Delay by Priority Level */}
+        {/* Requests by Priority */}
         <div className="card">
-          <h2 className="text-base font-semibold text-white mb-4">Delay by Priority Level</h2>
+          <h2 className="text-base font-semibold text-white mb-4">Requests by Priority</h2>
           {!hasData ? <EmptyChart /> : (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart
@@ -289,9 +250,7 @@ export default function AnalyticsPage() {
                 <XAxis dataKey="name" tick={axisStyle} axisLine={axisBorder} tickLine={false} />
                 <YAxis tick={axisStyle} axisLine={axisBorder} tickLine={false} />
                 <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
-                <Bar dataKey="onTime"  fill="#10b981" stackId="a" name="On-Time" radius={[0, 0, 0, 0]} maxBarSize={50} />
-                <Bar dataKey="delayed" fill="#ef4444" stackId="a" name="Delayed" radius={[6, 6, 0, 0]} maxBarSize={50} />
-                <Legend wrapperStyle={{ color: "#94a3b8", fontSize: 12 }} />
+                <Bar dataKey="value" fill="#0d9488" radius={[6, 6, 0, 0]} maxBarSize={50} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -300,9 +259,4 @@ export default function AnalyticsPage() {
       </div>
     </div>
   );
-}
-
-function countDelayed(arr) {
-  const delayed = arr.filter((r) => r.is_delayed).length;
-  return { onTime: arr.length - delayed, delayed };
 }
