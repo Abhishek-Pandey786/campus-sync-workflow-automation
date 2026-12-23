@@ -1,49 +1,44 @@
 import { useEffect, useState } from "react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LabelList } from "recharts";
 import { getRequests } from "../api/requests";
-import { SkeletonCard } from "../components/LoadingSpinner";
-import {
-  BarChart3,
-  AlertTriangle,
-  InboxIcon,
-} from "lucide-react";
+import PageHeader from "../components/ui/PageHeader";
+import { typeName } from "../components/ui/Badges";
 
-const COLORS = ["#0d9488", "#f59e0b", "#10b981", "#06b6d4", "#8b5cf6", "#ec4899"];
+const NAVY = "#14213D";
+const MUTED = "#575D6B";
+const STATUSES = [["pending", "Pending"], ["in_progress", "In progress"], ["completed", "Completed"], ["rejected", "Rejected"]];
+const PRIORITIES = [[3, "High"], [2, "Medium"], [1, "Low"]];
 
-const tooltipStyle = {
-  backgroundColor: "#0f172a",
-  border: "1px solid rgba(13,148,136,0.3)",
-  borderRadius: 10,
-  color: "#f1f5f9",
-  fontSize: 13,
-};
-
-const axisStyle = { fill: "#64748b", fontSize: 11 };
-const gridStyle = { strokeDasharray: "3 3", stroke: "rgba(255,255,255,0.05)" };
-const axisBorder = { stroke: "rgba(255,255,255,0.08)" };
-
-/** Shown inside a chart card when there's no data yet */
-function EmptyChart({ height = 260 }) {
+/** One measure, one colour: horizontal bars with the value written at the end of each. */
+function CountChart({ title, data }) {
   return (
-    <div
-      className="flex flex-col items-center justify-center gap-2 text-slate-600"
-      style={{ height }}
-    >
-      <InboxIcon className="w-8 h-8 opacity-40" />
-      <p className="text-sm">No data yet — seed requests to see charts</p>
-    </div>
+    <section className="ui-card p-4">
+      <h2 className="mb-2 font-display text-2xl font-bold text-navy-900">{title}</h2>
+      <div aria-hidden="true">
+        <ResponsiveContainer width="100%" height={data.length * 40 + 12}>
+          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 32, bottom: 4, left: 0 }} accessibilityLayer={false}>
+            <XAxis type="number" hide allowDecimals={false} />
+            <YAxis type="category" dataKey="name" width={92} tick={{ fill: MUTED, fontSize: 12 }} axisLine={{ stroke: "#877F6E" }} tickLine={false} />
+            <Tooltip
+              cursor={{ fill: "#FAF6EE" }}
+              contentStyle={{ background: "#FFFFFF", border: "1px solid #E4DCCB", borderRadius: 6, fontSize: 13 }}
+              formatter={(value) => [value, "Requests"]}
+            />
+            <Bar dataKey="value" fill={NAVY} barSize={18} radius={[0, 4, 4, 0]} isAnimationActive={false}>
+              <LabelList dataKey="value" position="right" fill="#1C1F26" fontSize={12} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <table className="sr-only">
+        <caption>{title}</caption>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.name}><th scope="row">{d.name}</th><td>{d.value}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -71,192 +66,43 @@ export default function AnalyticsPage() {
 
   useEffect(() => { loadData(); }, []);
 
-  if (loading) {
-    return (
-      <div className="space-y-6 animate-fade-in">
-        <div className="page-header">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary-500/15 flex items-center justify-center">
-              <BarChart3 className="w-5 h-5 text-primary-400" />
-            </div>
-            <h1>Analytics</h1>
-          </div>
-        </div>
-        <SkeletonCard count={4} height="h-20" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="card animate-pulse h-72" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-6 animate-fade-in">
-        <div className="page-header">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary-500/15 flex items-center justify-center">
-              <BarChart3 className="w-5 h-5 text-primary-400" />
-            </div>
-            <h1>Analytics</h1>
-          </div>
-        </div>
-        <div className="card border border-red-500/25 bg-red-500/[0.05] flex flex-col items-center gap-4 py-12">
-          <AlertTriangle className="w-10 h-10 text-red-400" />
-          <div className="text-center">
-            <p className="text-red-300 font-medium mb-1">Failed to load analytics data</p>
-            <p className="text-slate-400 text-sm">{error}</p>
-          </div>
-          <button
-            onClick={loadData}
-            className="btn-primary px-6 py-2 rounded-lg text-sm"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const total = requests.length;
-  // Data sets
+  const count = (test) => requests.filter(test).length;
+
   const byType = Object.entries(
     requests.reduce((acc, r) => {
       acc[r.request_type] = (acc[r.request_type] ?? 0) + 1;
       return acc;
     }, {})
-  ).map(([name, value]) => ({ name: name.replace("_", " "), value }));
-
-  const byPriority = [
-    { name: "High (3)",   value: requests.filter((r) => r.priority === 3).length },
-    { name: "Medium (2)", value: requests.filter((r) => r.priority === 2).length },
-    { name: "Low (1)",    value: requests.filter((r) => r.priority === 1).length },
-  ];
-
-  const statusData = Object.entries(
-    requests.reduce((acc, r) => {
-      acc[r.status] = (acc[r.status] ?? 0) + 1;
-      return acc;
-    }, {})
-  ).map(([name, value]) => ({ name, value }));
-
-  const summaryCards = [
-    { label: "Total", value: total, color: "text-primary-400", icon: BarChart3, iconBg: "bg-primary-500/15" },
-  ];
-
-  const hasData = total > 0;
+  ).map(([type, value]) => ({ name: typeName(type), value }))
+    .sort((a, b) => b.value - a.value);
+  const byStatus = STATUSES.map(([key, name]) => ({ name, value: count((r) => r.status === key) }));
+  const byPriority = PRIORITIES.map(([key, name]) => ({ name, value: count((r) => r.priority === key) }));
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="page-header">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-10 h-10 rounded-xl bg-primary-500/15 flex items-center justify-center">
-            <BarChart3 className="w-5 h-5 text-primary-400" />
-          </div>
-          <div>
-            <h1>Analytics</h1>
-            <p>Based on {total} service request{total !== 1 ? "s" : ""}</p>
-          </div>
+    <div className="ui space-y-4">
+      <PageHeader eyebrow="Reporting" title="Analytics">
+        {!loading && !error && `Based on ${total} service request${total !== 1 ? "s" : ""}`}
+      </PageHeader>
+
+      {loading ? (
+        <div role="status" aria-label="Loading analytics" className="grid gap-4 lg:grid-cols-2">
+          {[1, 2].map((i) => <div key={i} className="ui-card h-56 animate-pulse motion-reduce:animate-none" />)}
         </div>
-      </div>
-
-      {/* Summary badges */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {summaryCards.map(({ label, value, color, icon: Icon, iconBg }, idx) => (
-          <div
-            key={label}
-            className="card text-center py-5 animate-fade-in"
-            style={{ animationDelay: `${idx * 100}ms` }}
-          >
-            <div className={`w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center mx-auto mb-3`}>
-              <Icon className={`w-4 h-4 ${color}`} />
-            </div>
-            <p className="text-xs text-slate-500 font-medium mb-1">{label}</p>
-            <p className={`text-2xl font-bold ${color}`}>{value}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Charts grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {/* Requests by Type */}
-        <div className="card">
-          <h2 className="text-base font-semibold text-white mb-4">Requests by Type</h2>
-          {!hasData ? <EmptyChart /> : (
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart
-                data={byType}
-                margin={{ top: 4, right: 10, left: -20, bottom: 0 }}
-                style={{ background: "transparent" }}
-              >
-                <CartesianGrid {...gridStyle} />
-                <XAxis dataKey="name" tick={axisStyle} axisLine={axisBorder} tickLine={false} />
-                <YAxis tick={axisStyle} axisLine={axisBorder} tickLine={false} />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(13,148,136,0.06)" }} />
-                <Bar dataKey="value" fill="#0d9488" radius={[6, 6, 0, 0]} maxBarSize={50} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
+      ) : error ? (
+        <div className="ui-card flex flex-col items-start gap-3 p-4">
+          <p role="alert" className="ui-error">{error}</p>
+          <button type="button" onClick={loadData} className="ui-btn-secondary">Retry</button>
         </div>
-
-        {/* Status Distribution */}
-        <div className="card">
-          <h2 className="text-base font-semibold text-white mb-4">Status Distribution</h2>
-          {!hasData || statusData.length === 0 ? <EmptyChart /> : (
-            <ResponsiveContainer width="100%" height={260}>
-              <PieChart style={{ background: "transparent" }}>
-                <Pie
-                  data={statusData}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={90}
-                  innerRadius={52}
-                  dataKey="value"
-                  strokeWidth={2}
-                  stroke="transparent"
-                  label={({ name, percent }) =>
-                    `${name} ${(percent * 100).toFixed(0)}%`
-                  }
-                  labelLine={{ stroke: "#475569", strokeWidth: 1 }}
-                >
-                  {statusData.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend
-                  wrapperStyle={{ color: "#94a3b8", fontSize: 12, paddingTop: 8 }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
+      ) : total === 0 ? (
+        <p className="ui-card p-10 text-center text-sm text-muted">No requests yet, so there is nothing to chart.</p>
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <CountChart title="Requests by type" data={byType} />
+          <CountChart title="Requests by status" data={byStatus} />
+          <CountChart title="Requests by priority" data={byPriority} />
         </div>
-
-        {/* Requests by Priority */}
-        <div className="card">
-          <h2 className="text-base font-semibold text-white mb-4">Requests by Priority</h2>
-          {!hasData ? <EmptyChart /> : (
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart
-                data={byPriority}
-                margin={{ top: 4, right: 10, left: -20, bottom: 0 }}
-                style={{ background: "transparent" }}
-              >
-                <CartesianGrid {...gridStyle} />
-                <XAxis dataKey="name" tick={axisStyle} axisLine={axisBorder} tickLine={false} />
-                <YAxis tick={axisStyle} axisLine={axisBorder} tickLine={false} />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
-                <Bar dataKey="value" fill="#0d9488" radius={[6, 6, 0, 0]} maxBarSize={50} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-
-      </div>
+      )}
     </div>
   );
 }

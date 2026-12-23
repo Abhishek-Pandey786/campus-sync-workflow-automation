@@ -75,12 +75,12 @@ export default function App() {
           {/* Admin-only pages */}
           <Route path="/analytics" element={
             <AdminOnly>
-              <Layout><AnalyticsPage /></Layout>
+              <Layout light><AnalyticsPage /></Layout>
             </AdminOnly>
           } />
           <Route path="/alerts" element={
             <AdminOnly>
-              <Layout><AlertsPage /></Layout>
+              <Layout light><AlertsPage /></Layout>
             </AdminOnly>
           } />
 
