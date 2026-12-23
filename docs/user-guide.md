@@ -9,7 +9,7 @@
 
 ## Introduction
 
-CampusSync is an intelligent university service request management portal. It digitizes the process of submitting, tracking, and fulfilling campus service requests (certificates, transcripts, IT support, hostel, library, and exam queries) and uses real-time Machine Learning to predict delays before they happen.
+CampusSync is an intelligent university service request management portal. It digitizes the process of submitting, tracking, and fulfilling campus service requests (certificates, transcripts, IT support, hostel, library, and exam queries) It also includes a prototype Machine Learning model that estimates whether a request will exceed its SLA from the stage durations entered on the Predictions page.
 
 There are two types of users in the system:
 - 🎓 **Students** — Submit and track their service requests

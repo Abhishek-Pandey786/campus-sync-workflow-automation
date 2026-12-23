@@ -26,7 +26,7 @@ npm run build
 | -------------- | -------------- | -------------------------------------------------------- |
 | Login          | `/login`       | JWT authentication                                       |
 | Dashboard      | `/`            | Stats overview + model status                            |
-| Requests       | `/requests`    | Browse 1,200+ service requests; click row for timeline   |
+| Requests       | `/requests`    | Browse service requests; click row for timeline          |
 | ML Predictions | `/predictions` | Real-time delay prediction form                          |
 | Analytics      | `/analytics`   | Charts: delay rates, type breakdown, status distribution |
 | Alerts         | `/alerts`      | High-risk requests with SLA countdown + admin escalation |
