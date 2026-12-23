@@ -25,7 +25,7 @@
 │  ServiceRequest     │
 ├─────────────────────┤
 │ id (PK)             │
-│ request_number      │ ← REQ-2024-001
+│ request_number      │ ← REQ-2026-001
 │ request_type        │ ← ENUM: certificate, hostel, it_support, library, exam, transcript
 │ title               │
 │ description         │
@@ -112,7 +112,7 @@
 
 **Key Fields**:
 
-- `request_number`: Human-readable unique identifier (e.g., REQ-2024-001)
+- `request_number`: Human-readable unique identifier, `REQ-<creation year>-<id>` (e.g., REQ-2026-001)
 - `request_type`: Category of service (certificate, hostel, IT support, etc.)
 - `current_stage`: Tracks request's position in workflow lifecycle
 - `priority`: Used for queue management and urgency

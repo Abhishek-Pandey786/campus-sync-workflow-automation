@@ -128,7 +128,7 @@ Create a new service request. 🔒 **Student Only**
 | `description` | string | ✅ | Detailed description |
 | `priority` | integer | ✅ | `1` (Low), `2` (Medium), `3` (High) |
 
-**Response:** `201 Created` — ServiceRequestResponse with auto-generated request number (e.g., `REQ-2024-001`)
+**Response:** `201 Created` — ServiceRequestResponse with auto-generated request number `REQ-<creation year>-<ID>` (e.g., `REQ-2026-001`; the year is in UTC, and numbers can have gaps)
 
 ---
 

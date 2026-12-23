@@ -8,7 +8,9 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from datetime import datetime
 import enum
+import uuid
 
+from core.time import as_utc
 from db.database import Base
 
 
@@ -68,9 +70,11 @@ class User(Base):
 class ServiceRequest(Base):
     """Service request model - main entity for workflow tracking"""
     __tablename__ = "service_requests"
+    # Never reuse a deleted ID (PostgreSQL sequences already behave this way)
+    __table_args__ = {"sqlite_autoincrement": True}
     
     id = Column(Integer, primary_key=True, index=True)
-    request_number = Column(String(50), unique=True, index=True, nullable=False)  # e.g., REQ-2024-001
+    request_number = Column(String(50), unique=True, index=True, nullable=False)  # e.g., REQ-2026-001
     request_type = Column(Enum(RequestType), nullable=False, index=True)
     title = Column(String(255), nullable=False)
     description = Column(Text)
@@ -94,6 +98,16 @@ class ServiceRequest(Base):
     workflow_logs = relationship("WorkflowLog", back_populates="service_request", cascade="all, delete-orphan")
     stage_transitions = relationship("StageTransition", back_populates="service_request", cascade="all, delete-orphan")
     predictions = relationship("MLPrediction", back_populates="service_request", cascade="all, delete-orphan")
+
+
+def temporary_request_number() -> str:
+    """Unique placeholder (36 characters) until the row has an ID."""
+    return f"TMP-{uuid.uuid4().hex}"
+
+
+def format_request_number(created_at: datetime, request_id: int) -> str:
+    """REQ-<creation year, UTC>-<ID>, so two requests can never share a number."""
+    return f"REQ-{as_utc(created_at).year}-{request_id:03d}"
 
 
 class WorkflowLog(Base):
