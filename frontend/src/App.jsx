@@ -68,7 +68,7 @@ export default function App() {
           } />
           <Route path="/predictions" element={
             <ProtectedRoute>
-              <Layout><PredictionsPage /></Layout>
+              <Layout light><PredictionsPage /></Layout>
             </ProtectedRoute>
           } />
 
