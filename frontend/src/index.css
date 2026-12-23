@@ -264,3 +264,27 @@
 @media (prefers-reduced-motion: reduce) {
   .app-header, .app-header * { transition: none !important; }
 }
+
+/* ═════════ Editorial theme: shared controls (.ui) ═════════ */
+@layer components {
+  .ui :focus-visible { outline: 2px solid #8A5608; outline-offset: 2px; }
+
+  .ui-btn { @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded border px-4 py-2 text-sm font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-60; }
+  .ui-btn-primary { @apply ui-btn border-navy-900 bg-navy-900 text-white hover:bg-navy-700; }
+  .ui-btn-secondary { @apply ui-btn border-control bg-paper text-navy-900 hover:bg-cream; }
+  .ui-btn-danger { @apply ui-btn border-bad bg-paper text-bad hover:bg-bad hover:text-white; }
+  .ui-icon-btn { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-navy-900 transition-colors duration-300 hover:bg-cream; }
+
+  .ui-label { @apply mb-1 block text-sm font-medium text-ink; }
+  .ui-input { @apply block min-h-[40px] w-full rounded border border-control bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-navy-900 focus:ring-1 focus:ring-navy-900; }
+  .ui-choice { @apply flex min-h-[40px] cursor-pointer items-center justify-center rounded border border-control text-sm font-semibold text-navy-900 transition-colors duration-300 hover:bg-cream has-[:checked]:border-navy-900 has-[:checked]:bg-navy-900 has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-700; }
+  .ui-heading { @apply text-xs font-semibold uppercase tracking-wider text-gold-700; }
+  .ui-error { @apply flex items-center gap-2 rounded border border-bad/40 bg-bad/5 px-3 py-2 text-sm text-bad; }
+
+  .ui-card { @apply rounded-md border border-line bg-paper; }
+
+  .ui-table { @apply w-full bg-paper text-left text-sm text-ink; }
+  .ui-table th { @apply border-b border-control px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted; }
+  .ui-table td { @apply border-b border-line px-3 py-2.5; }
+  .ui-table tbody tr { @apply cursor-pointer transition-colors duration-300 hover:bg-cream focus-within:bg-cream; }
+}
