@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { getAlerts, triggerScan, escalateRequest } from "../api/alerts";
+import { getWorkflowLogs } from "../api/workflows";
 import { useAuth } from "../context/AuthContext";
 import PageHeader from "../components/ui/PageHeader";
 import { typeName } from "../components/ui/Badges";
@@ -26,6 +27,23 @@ function SlaBar({ percent, fill }) {
   );
 }
 
+// Escalations are only recorded as workflow log entries, identified by this action text
+const ESCALATION_ACTION = "Escalated by admin";
+
+function EscalationHistory({ history }) {
+  if (!history) return null;
+  if (history.failed) return <p className="text-sm text-muted">Escalation history could not be loaded.</p>;
+  if (!history.count) return null;
+  const { created_at: at, handler_name: by } = history.last;
+  return (
+    <p className="text-sm font-medium text-ink">
+      Already escalated {history.count === 1 ? "once" : `${history.count} times`} · last{" "}
+      {new Date(at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+      {by ? ` by ${by}` : ""}
+    </p>
+  );
+}
+
 export default function AlertsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -34,20 +52,37 @@ export default function AlertsPage() {
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState(null);
-  const [escalating, setEscalating] = useState(null);
+  const [escalating, setEscalating] = useState({});
+  const [outcomes, setOutcomes] = useState({});
+  const [histories, setHistories] = useState({});
   const [notesMap, setNotesMap] = useState({});
   const [error, setError] = useState(null);
+
+  const loadHistory = useCallback(async (requestId) => {
+    let history;
+    try {
+      const entries = (await getWorkflowLogs(requestId)).filter((l) => l.action.startsWith(ESCALATION_ACTION));
+      history = { count: entries.length, last: entries[entries.length - 1] };
+    } catch {
+      history = { failed: true };
+    }
+    setHistories((h) => ({ ...h, [requestId]: history }));
+  }, []);
 
   const fetchAlerts = useCallback(() => {
     setLoading(true);
     setError(null);
     getAlerts()
-      .then((data) => setAlerts(Array.isArray(data) ? data : []))
+      .then((data) => {
+        const list = Array.isArray(data) ? data : [];
+        setAlerts(list);
+        if (isAdmin) list.forEach((a) => loadHistory(a.request_id));
+      })
       .catch((e) =>
         setError(e?.response?.data?.detail || "Failed to load alerts")
       )
       .finally(() => setLoading(false));
-  }, []);
+  }, [isAdmin, loadHistory]);
 
   useEffect(() => {
     fetchAlerts();
@@ -68,14 +103,17 @@ export default function AlertsPage() {
   };
 
   const handleEscalate = async (requestId) => {
-    setEscalating(requestId);
+    setEscalating((m) => ({ ...m, [requestId]: true }));
+    setOutcomes((m) => ({ ...m, [requestId]: null }));
     try {
       await escalateRequest(requestId, notesMap[requestId] || "");
-      fetchAlerts();
+      setOutcomes((m) => ({ ...m, [requestId]: { ok: true, text: "Escalated. Priority set to High and logged." } }));
+      await loadHistory(requestId);
     } catch (e) {
-      setError(e?.response?.data?.detail || "Escalation failed");
+      const text = e?.response?.data?.detail || "Escalation failed";
+      setOutcomes((m) => ({ ...m, [requestId]: { ok: false, text } }));
     } finally {
-      setEscalating(null);
+      setEscalating((m) => ({ ...m, [requestId]: false }));
     }
   };
 
@@ -172,25 +210,41 @@ export default function AlertsPage() {
                 </dl>
 
                 {isAdmin && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                    <input
-                      type="text"
-                      aria-label={`Escalation notes for request ${alert.request_id}`}
-                      placeholder="Escalation notes (optional)"
-                      value={notesMap[alert.request_id] || ""}
-                      onChange={(e) => setNotesMap((m) => ({ ...m, [alert.request_id]: e.target.value }))}
-                      className="ui-input min-w-[180px] flex-1"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleEscalate(alert.request_id)}
-                      disabled={escalating === alert.request_id}
-                      className="ui-btn-secondary"
-                    >
-                      {escalating === alert.request_id
-                        ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Escalating…</>
-                        : "Escalate"}
-                    </button>
+                  <div className="space-y-2 border-t border-line pt-3">
+                    <EscalationHistory history={histories[alert.request_id]} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        aria-label={`Escalation notes for request ${alert.request_id}`}
+                        placeholder="Escalation notes (optional)"
+                        value={notesMap[alert.request_id] || ""}
+                        onChange={(e) => setNotesMap((m) => ({ ...m, [alert.request_id]: e.target.value }))}
+                        className="ui-input min-w-[180px] flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleEscalate(alert.request_id)}
+                        disabled={!!escalating[alert.request_id]}
+                        className="ui-btn-secondary"
+                      >
+                        {escalating[alert.request_id]
+                          ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Escalating…</>
+                          : histories[alert.request_id]?.count ? "Escalate again" : "Escalate"}
+                      </button>
+                    </div>
+                    {/* Always present, so screen readers announce the text when it arrives */}
+                    <div role="status">
+                      {outcomes[alert.request_id]?.ok && (
+                        <p className="rounded border border-ok/40 bg-ok/10 px-3 py-2 text-sm text-ok">
+                          {outcomes[alert.request_id].text}
+                        </p>
+                      )}
+                    </div>
+                    {outcomes[alert.request_id]?.ok === false && (
+                      <p role="alert" className="ui-error">
+                        <AlertOctagon className="h-4 w-4 shrink-0" aria-hidden="true" />{outcomes[alert.request_id].text}
+                      </p>
+                    )}
                   </div>
                 )}
               </li>
