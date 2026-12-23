@@ -2,7 +2,6 @@
 ## CampusSync — Smart Campus Workflow Management
 
 **Version:** 1.0  
-**Institution:** Christ University  
 **Program:** MCA 6th Trimester
 
 ---
@@ -35,7 +34,7 @@ Open your web browser and navigate to:
 2. Click the **"Sign Up"** tab within the student card.
 3. Fill in:
    - **Full Name** — Your complete name as on university records
-   - **Email Address** — Your university email (`@christuniversity.in`)
+   - **Email Address** — Your email address
    - **Password** — Minimum 8 characters, must include uppercase, lowercase, and a digit
    - **Confirm Password** — Repeat the same password
 4. Click **"Create Student Account"**.
@@ -68,7 +67,7 @@ Once logged in, you will be on the **"My Requests"** page.
    - **Description** — Detailed description of what you need
    - **Priority** — `Low`, `Medium`, or `High`
 3. Click **"Submit Request"**.
-4. Your request will appear in the table with the status **"Pending"** and a unique request number (e.g., `REQ-2024-042`).
+4. Your request will appear in the table with the status **"Pending"** and a unique ID (e.g., `#42`).
 
 ---
 
@@ -78,15 +77,14 @@ The **My Requests** page shows all your submitted requests with:
 
 | Column | Description |
 |--------|-------------|
-| Request # | Unique identifier (e.g., REQ-2024-042) |
+| ID | Unique identifier (e.g., #42) |
 | Type | The service category |
 | Title | Your request title |
-| Status | Current status (Pending / In Progress / Completed / Rejected) |
 | Priority | Low / Medium / High |
-| Stage | Current pipeline stage (Created → Assigned → Verified → ...) |
-| Submitted | Date and time of submission |
+| Status | Current status (Pending / In Progress / Completed / Rejected) |
+| Created | Date of submission |
 
-Click any row to see the **full details**, including the current workflow stage and any admin notes.
+On narrow screens some columns are hidden. Select a row (click, or press Enter) to see the **full details**, including the current stage and the workflow timeline with any admin notes.
 
 ---
 
@@ -116,7 +114,8 @@ This is a prototype trained on synthetic data. It asks for stage durations, whic
 
 The AI will show you:
 - A **Delay Probability %** on a circular gauge
-- A **Risk Level** (Low / Medium / High) color indicator
+- A **Risk Level** (Low / Medium / High) and a confidence level
+- An **Already over SLA** warning when the durations you entered exceed the SLA (a fixed rule, separate from the model)
 - An **explanation** of the main risk factors (written by Gemini when configured, otherwise templated text)
 - A **Recommendation** on what action to take
 
@@ -137,11 +136,11 @@ The AI will show you:
 ### 2. Admin Dashboard
 
 The **Dashboard** (home page for admins) shows:
-- **Total Requests** — All requests in the system
-- **Pending Requests** — Waiting for action
-- **Completed Requests** — Successfully processed
-- **SLA Breaches** — Requests that exceeded their deadline
-- Recent activity feed
+- **Total requests** — All requests in the system
+- **Pending** — Waiting for action
+- **Completed** — Successfully processed
+- The prediction model's status
+- A breakdown of requests by type
 
 ---
 
@@ -149,13 +148,13 @@ The **Dashboard** (home page for admins) shows:
 
 Navigate to **"Requests"** in the navbar to see all student submissions.
 
-**Filtering:** Use the dropdowns to filter by Status, Type, or Priority.
+**Filtering:** Search by title or ID, or use the dropdowns to filter by Type or Status.
 
-**Viewing Details:** Click any request row to open the **Detail Drawer** on the right side, which shows:
-- Full request information
-- Student details
-- Current pipeline stage visualization
-- Workflow action panel
+**Viewing Details:** Select any request row to open the **detail drawer** on the right side (Escape closes it), which shows:
+- Request information
+- Current stage
+- Admin actions
+- Workflow timeline
 
 ---
 
@@ -174,13 +173,12 @@ In the request detail drawer, the **Action Panel** contains three actions:
   ```
   Assigned → Verified → Approved → Processed → Completed
   ```
-- Optionally add a note before advancing.
 - The system automatically records how many hours were spent in the previous stage.
 
 #### ❌ Reject
 - Available at any stage while the request is active.
 - Enter a mandatory **rejection reason** in the text area.
-- Click **"Reject Request"** to decline the submission.
+- Click **"Confirm Reject"** to decline the submission.
 - The student will see the rejection reason in their request details.
 
 ---
@@ -197,11 +195,10 @@ The alerts page lists active requests that the model scores as high risk (0.70 o
 
 Navigate to **"Analytics"** in the navbar.
 
-The analytics page provides visual insights into system performance:
-- Request volume over time
-- Completion rates by request type
-- Average processing time per stage
-- SLA compliance rates
+The analytics page charts the number of requests:
+- By type
+- By status
+- By priority
 
 ---
 
@@ -216,10 +213,10 @@ This is particularly useful before assigning yourself to a complex request — y
 ## Frequently Asked Questions
 
 **Q: Can I edit a request after submitting it?**  
-A: Yes, but only while the request is still in "Pending" status. Once an admin has assigned themselves, the request is locked.
+A: Not from the web interface. Ask an administrator, or submit a new request.
 
 **Q: What happens if my request is rejected?**  
-A: You will see the rejection reason on your request detail page. You may submit a new request with the corrected information.
+A: You will see the rejection reason in the request's workflow timeline. You may submit a new request with the corrected information.
 
 **Q: How long will my request take?**  
 A: Each request type has an SLA deadline. Refer to the SLA table in the Request Type descriptions. You can also use the Predictions tool to estimate risk.
@@ -228,4 +225,4 @@ A: Each request type has an SLA deadline. Refer to the SLA table in the Request 
 A: Contact your university system administrator to reset your account credentials.
 
 **Q: As an admin, can I see which requests I previously handled?**  
-A: Yes — use the filter on the Requests page to filter by your email as the handler.
+A: The Requests page has no handler filter. Each request's timeline shows who acted on it.

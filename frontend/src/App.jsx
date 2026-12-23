@@ -14,17 +14,14 @@ const PredictionsPage = lazy(() => import("./pages/PredictionsPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 
-function Layout({ children, light = false }) {
+function Layout({ children }) {
   return (
     <div className="app-shell min-h-screen bg-cream font-body">
       <a href="#content" className="app-skip">Skip to content</a>
       <Navbar />
       {/* No z-index on main: the drawer and modal must be able to cover the header */}
       <main id="content" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {/* Pages not yet redesigned keep a dark panel, as they still use the old dark styles */}
-        <div className={light ? "" : "min-h-[70vh] rounded-lg bg-slate-950 p-4 font-sans text-slate-100 sm:p-6"}>
-          <Suspense fallback={<LoadingSpinner fullPage />}>{children}</Suspense>
-        </div>
+        <Suspense fallback={<LoadingSpinner />}>{children}</Suspense>
       </main>
     </div>
   );
@@ -47,7 +44,7 @@ function HomeRedirect() {
 /** "/" is the public landing page when signed out, the app home when signed in */
 function Root() {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <Layout light><HomeRedirect /></Layout> : <LandingPage />;
+  return isAuthenticated ? <Layout><HomeRedirect /></Layout> : <LandingPage />;
 }
 
 export default function App() {
@@ -63,24 +60,24 @@ export default function App() {
           {/* Shared — both roles */}
           <Route path="/requests" element={
             <ProtectedRoute>
-              <Layout light><RequestsPage /></Layout>
+              <Layout><RequestsPage /></Layout>
             </ProtectedRoute>
           } />
           <Route path="/predictions" element={
             <ProtectedRoute>
-              <Layout light><PredictionsPage /></Layout>
+              <Layout><PredictionsPage /></Layout>
             </ProtectedRoute>
           } />
 
           {/* Admin-only pages */}
           <Route path="/analytics" element={
             <AdminOnly>
-              <Layout light><AnalyticsPage /></Layout>
+              <Layout><AnalyticsPage /></Layout>
             </AdminOnly>
           } />
           <Route path="/alerts" element={
             <AdminOnly>
-              <Layout light><AlertsPage /></Layout>
+              <Layout><AlertsPage /></Layout>
             </AdminOnly>
           } />
 
