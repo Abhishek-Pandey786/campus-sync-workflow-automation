@@ -185,9 +185,9 @@ In the request detail drawer, the **Action Panel** contains three actions:
 
 ### 5. Alerts
 
-Navigate to **"Alerts"** in the navbar.
+The Alerts page is for admins only. Navigate to **"Alerts"** in the navbar.
 
-The alerts page lists active requests that are close to or past their SLA. A request is **At risk** once 75% of its SLA has passed since it was created, and **Breached** at 100%. No prediction model is involved. Admins can run a scan, which notifies by email if SMTP is configured, and can escalate a pending or in-progress request. Nothing runs on a schedule. Students see only their own requests.
+The alerts page lists active requests that are close to or past their SLA. A request is **At risk** once 75% of its SLA has passed since it was created, and **Breached** at 100%. No prediction model is involved. Admins can run a scan, which notifies by email if SMTP is configured, and can escalate a pending or in-progress request. Nothing runs on a schedule. Students have no Alerts page: they can get alerts for their own requests only through the API (`GET /alerts`).
 
 ---
 

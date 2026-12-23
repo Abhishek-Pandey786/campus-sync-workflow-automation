@@ -321,7 +321,7 @@ Triggers the full training pipeline: data loading → feature engineering → 3-
 Scans are started by an admin; nothing runs on a schedule. Email is sent only when SMTP is configured; otherwise it is logged (mock mode).
 
 ### GET `/alerts`
-Active requests that have used at least `ALERT_AT_RISK_FRACTION` (default 0.75) of their SLA, counted in hours since `created_at`. 🔒 **Auth Required**. Students see only their own; admins see all.
+Active requests that have used at least `ALERT_AT_RISK_FRACTION` (default 0.75) of their SLA, counted in hours since `created_at`. 🔒 **Auth Required**. Students see only their own; admins see all. The web app's Alerts page is admin-only, so this endpoint is the only way for students to get their alerts.
 
 Each item has `level` (`at_risk`, or `breached` from 100%), `sla_used_percent`, `hours_remaining` (zero or negative once breached) and `sla_hours`, plus the request's ID, number, type, title, student, status, stage, priority and creation time. Completed and rejected requests are never listed.
 
