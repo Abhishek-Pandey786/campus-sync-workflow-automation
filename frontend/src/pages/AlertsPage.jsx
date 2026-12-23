@@ -287,7 +287,7 @@ export default function AlertsPage() {
                 key={alert.request_id}
                 className={`card border ${cfg.border} ${cfg.bg} space-y-4 ${
                   cfg.pulse ? "animate-pulse-glow" : ""
-                } opacity-0 animate-fade-in`}
+                } animate-fade-in`}
                 style={{ animationDelay: `${idx * 80}ms` }}
               >
                 {/* Top row */}

@@ -52,7 +52,7 @@ export default {
         },
       },
       animation: {
-        'fade-in': 'fadeIn 0.6s ease-out forwards',
+        'fade-in': 'fadeIn 0.6s ease-out backwards',
         'slide-up': 'slideUp 0.5s ease-out forwards',
         'slide-in-right': 'slideInRight 0.3s ease-out forwards',
         'scale-in': 'scaleIn 0.3s ease-out forwards',

@@ -187,7 +187,7 @@ export default function AnalyticsPage() {
         {summaryCards.map(({ label, value, color, icon: Icon, iconBg }, idx) => (
           <div
             key={label}
-            className="card text-center py-5 opacity-0 animate-fade-in"
+            className="card text-center py-5 animate-fade-in"
             style={{ animationDelay: `${idx * 100}ms` }}
           >
             <div className={`w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center mx-auto mb-3`}>
