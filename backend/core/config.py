@@ -41,6 +41,16 @@ class Settings(BaseSettings):
         origins = (origin.strip().rstrip("/") for origin in self.ALLOWED_ORIGINS.split(","))
         return [origin for origin in origins if origin]
 
+    # Rate limits (in memory, per process)
+    TRUSTED_PROXY_HOPS: int = Field(default=0, ge=0)  # proxies that append to X-Forwarded-For
+    RATE_LIMIT_LOGIN_PER_MINUTE: int = Field(default=20, gt=0)  # per IP
+    RATE_LIMIT_LOGIN_ACCOUNT_PER_15_MIN: int = Field(default=10, gt=0)  # failed, per account
+    RATE_LIMIT_REGISTER_PER_HOUR: int = Field(default=20, gt=0)  # per IP
+    RATE_LIMIT_PASSWORD_PER_15_MIN: int = Field(default=5, gt=0)  # per user
+    RATE_LIMIT_PREDICT_PER_MINUTE: int = Field(default=60, gt=0)  # per user; batch counts each item
+    GEMINI_CALLS_PER_USER_PER_HOUR: int = Field(default=20, ge=0)
+    GEMINI_CALLS_PER_DAY: int = Field(default=200, ge=0)  # all users together
+
     # ML Configuration
     ML_MODEL_PATH: str = Field(default="./ml/models/")
     MODEL_VERSION: str = Field(default="v1")

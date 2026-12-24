@@ -14,6 +14,8 @@ import os
 
 from services.llm_service import explain_delay_prediction
 from core.dependencies import get_current_user
+from core.config import settings
+from core.rate_limit import MINUTE, enforce
 from db.models import User
 
 router = APIRouter()
@@ -261,7 +263,16 @@ def generate_recommendation(request: PredictionRequest, prediction_score: float)
         return "Request should be processed within expected timeframe. No action needed."
 
 
-@router.post("/delay", response_model=PredictionResponse)
+def limit_predictions(user: User, cost: int = 1) -> None:
+    enforce((f"predict:{user.id}", settings.RATE_LIMIT_PREDICT_PER_MINUTE, MINUTE), cost=cost)
+
+
+async def limit_one_prediction(current_user: User = Depends(get_current_user)) -> None:
+    limit_predictions(current_user)
+
+
+# A route dependency, so the batch endpoint's direct calls are not counted twice
+@router.post("/delay", response_model=PredictionResponse, dependencies=[Depends(limit_one_prediction)])
 async def predict_delay(
     request: PredictionRequest,
     current_user: User = Depends(get_current_user)
@@ -321,9 +332,10 @@ async def predict_delay(
                 'created_day_of_week': request.created_day_of_week,
                 'handler_workload': request.handler_workload,
                 'sla_hours': sla_hours
-            }
+            },
+            caller=f"user:{current_user.id}",
         )
-        
+
         # Analyze contributing factors
         factors = analyze_contributing_factors(request, prediction_score)
         
@@ -418,7 +430,8 @@ async def predict_delay_batch(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Batch size limited to 50 requests"
         )
-    
+    limit_predictions(current_user, cost=len(requests))
+
     results = []
     for req in requests:
         try:

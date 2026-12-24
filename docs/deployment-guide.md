@@ -25,6 +25,14 @@ Stop with `docker compose down`. Adding `-v` also deletes the database volume an
 - Turn off `DEBUG` and auto-reload, and pass secrets as environment variables rather than through a bind mount.
 - Add rate limiting, HTTPS, database migrations and backups.
 
+## Hosted backend (Render)
+
+- Root Directory `backend`, start command:
+  `uvicorn main:app --host 0.0.0.0 --port $PORT --no-proxy-headers`
+- `--no-proxy-headers` matters: Render sets `FORWARDED_ALLOW_IPS=*`, and without the flag uvicorn takes the client address from a header the client can forge, which defeats the per-IP rate limits.
+- Keep one worker: rate limit counters are per process.
+- `TRUSTED_PROXY_HOPS`: with `0`, everyone behind the host's proxy shares one per-IP limit. Render does not document its forwarding headers, so after deploying, call `GET /auth/client-ip` as an admin, once normally and once with a made-up `X-Forwarded-For`. Set the value so that `limited_by` is your real public address both times.
+
 ## ML models
 
 Trained model files are committed in `backend/ml/models/`. Running `python scripts/train_models.py` from the project root overwrites them. The `/predict/retrain` endpoint cannot find `data/raw/` in the Docker setup.

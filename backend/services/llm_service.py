@@ -11,6 +11,7 @@ from typing import Dict, Optional
 from dotenv import load_dotenv
 
 from core.config import settings
+from core.rate_limit import allow_gemini_call
 
 # Load environment variables
 load_dotenv()
@@ -34,7 +35,7 @@ except Exception as e:
     logger.warning("Could not initialize Gemini (%s); using fallback mode", type(e).__name__)
 
 
-async def _generate(prompt: str) -> Optional[str]:
+async def _generate(prompt: str, caller: Optional[str] = None) -> Optional[str]:
     """
     Call Gemini without blocking the event loop, for at most
     LLM_TIMEOUT_SECONDS. Returns None if the caller should use its fallback.
@@ -42,7 +43,12 @@ async def _generate(prompt: str) -> Optional[str]:
     The limit is enforced here rather than with the SDK's HttpOptions.timeout,
     which is also sent to the API as a server deadline and rejected below 10s.
     Warnings must not include the prompt, the key or the error message.
+
+    Every API call is counted here, so no endpoint can exceed the caps.
     """
+    if not allow_gemini_call(caller):
+        logger.warning("Gemini call limit reached; using fallback")
+        return None
     try:
         response = await asyncio.wait_for(
             client.aio.models.generate_content(model=settings.GEMINI_MODEL, contents=prompt),
@@ -60,7 +66,8 @@ async def explain_delay_prediction(
     request_type: str,
     priority: int,
     prediction_score: float,
-    features: Dict
+    features: Dict,
+    caller: Optional[str] = None
 ) -> str:
     """
     Generate human-readable explanation for delay prediction
@@ -104,7 +111,7 @@ Provide a concise 2-3 sentence explanation:
 
 Keep it professional, student-friendly, and under 100 words."""
 
-    text = await _generate(prompt)
+    text = await _generate(prompt, caller)
     if text is None:
         return generate_fallback_explanation(request_type, prediction_score, features)
     return text
