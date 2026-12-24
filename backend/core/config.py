@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     APP_NAME: str = Field(default="Workflow Automation System")
     APP_VERSION: str = Field(default="1.0.0")
     ENVIRONMENT: str = Field(default="development")
-    DEBUG: bool = Field(default=True)
+    DEBUG: bool = Field(default=False)  # True logs every SQL statement
     
     # Database Configuration
     DATABASE_URL: str = Field(
@@ -35,6 +35,12 @@ class Settings(BaseSettings):
         description="Comma-separated list of allowed origins"
     )
     
+    @property
+    def allowed_origins(self) -> list[str]:
+        """ALLOWED_ORIGINS as a list; browsers send origins without spaces or a trailing slash."""
+        origins = (origin.strip().rstrip("/") for origin in self.ALLOWED_ORIGINS.split(","))
+        return [origin for origin in origins if origin]
+
     # ML Configuration
     ML_MODEL_PATH: str = Field(default="./ml/models/")
     MODEL_VERSION: str = Field(default="v1")
