@@ -32,6 +32,8 @@ Stop with `docker compose down`. Adding `-v` also deletes the database volume an
 - `--no-proxy-headers` matters: Render sets `FORWARDED_ALLOW_IPS=*`, and without the flag uvicorn takes the client address from a header the client can forge, which defeats the per-IP rate limits.
 - Keep one worker: rate limit counters are per process.
 - `TRUSTED_PROXY_HOPS`: with `0`, everyone behind the host's proxy shares one per-IP limit. Render does not document its forwarding headers, so after deploying, call `GET /auth/client-ip` as an admin, once normally and once with a made-up `X-Forwarded-For`. Set the value so that `limited_by` is your real public address both times.
+- Set Render's health check path to `/`. `/health` queries the database, so polling it keeps a free Neon database awake.
+- The free tier has no shell, so create the admin from your own machine: in `backend/`, set `DATABASE_URL` to the Neon string, plus `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then run `python create_admin.py`.
 
 ## ML models
 

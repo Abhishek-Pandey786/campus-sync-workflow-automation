@@ -17,11 +17,18 @@ Authorization: Bearer <access_token>
 
 Tokens are obtained from the `/auth/login` endpoint.
 
-There are 31 endpoints across five routers, plus `/` and `/health` (33 in total). Public routes: `/auth/register`, `/auth/login`, `/predict/health`, `/predict/model-info`, `/`, `/health`.
+There are 32 endpoints across five routers, plus `/` and `/health` (34 in total). Public routes: `/auth/register`, `/auth/login`, `/predict/health`, `/predict/model-info`, `/`, `/health`.
 
 ---
 
+## Rate limits
+
+Login, sign-up, password change and prediction endpoints return `429` with a `Retry-After` header when over their limit. A batch prediction counts once per item. `/health` returns `503` if the database does not answer.
+
 ## 1. Authentication Routes `/auth`
+
+### GET `/auth/client-ip`
+The address the rate limiter uses, with the raw `X-Forwarded-For`, for setting `TRUSTED_PROXY_HOPS`. 🔒 **Admin Only**
 
 ### POST `/auth/register`
 Register a new user account.

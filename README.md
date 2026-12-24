@@ -69,7 +69,7 @@ campus-sync-workflow-automation/
 
 ## API Reference
 
-31 endpoints across five routers, plus `/` and `/health` (33 in total). "Yes" means a valid token is required.
+32 endpoints across five routers, plus `/` and `/health` (34 in total). "Yes" means a valid token is required.
 
 ### Authentication (`/auth`)
 
@@ -81,6 +81,7 @@ campus-sync-workflow-automation/
 | PUT | `/auth/me` | Update current user details | Yes |
 | POST | `/auth/change-password` | Change user password | Yes |
 | POST | `/auth/logout` | Log out (the client discards the token) | Yes |
+| GET | `/auth/client-ip` | The address rate limits see (Admin only) | Yes |
 | GET | `/auth/users` | List all users (Admin only) | Yes |
 | GET | `/auth/users/{user_id}` | Get one user (Admin only) | Yes |
 | PUT | `/auth/users/{user_id}/activate` | Activate a user account | Yes |
@@ -181,6 +182,7 @@ campus-sync-workflow-automation/
 | `RATE_LIMIT_PREDICT_PER_MINUTE` | Predictions per user; each batch item counts | `60` |
 | `GEMINI_CALLS_PER_USER_PER_HOUR` | Gemini calls per user; after that the built-in text is used | `20` |
 | `GEMINI_CALLS_PER_DAY` | Gemini calls for all users together | `200` |
+| `FRONTEND_URL` | Web app address used in email links | `http://localhost:5173` |
 | `ALERT_AT_RISK_FRACTION` | Share of the SLA used before a request is flagged as at risk (between 0 and 1) | `0.75` |
 | `GEMINI_API_KEY` | Optional Google Gemini API key | `<your-key>` |
 | `GEMINI_MODEL` | Gemini model for explanations; set one your key can use | default in `core/config.py` |

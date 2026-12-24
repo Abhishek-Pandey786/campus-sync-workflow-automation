@@ -16,6 +16,10 @@ from core.config import settings
 logger = logging.getLogger(__name__)
 
 
+def _alerts_url() -> str:
+    return f"{settings.FRONTEND_URL.rstrip('/')}/alerts"
+
+
 def _send_smtp(subject: str, html_body: str, to_email: str) -> bool:
     """
     Send an email via SMTP.
@@ -107,7 +111,7 @@ def notify_sla_alert(
           <p style="color:#6b7280;font-size:13px;">
             Please review this request in the admin dashboard and take appropriate action.
           </p>
-          <a href="http://localhost:5173/alerts"
+          <a href="{_alerts_url()}"
              style="display:inline-block;background:#2563eb;color:white;padding:10px 20px;
                     border-radius:6px;text-decoration:none;font-weight:bold;">
             View in Dashboard →
@@ -161,7 +165,7 @@ def notify_escalation(
             <tr><td style="padding:8px 12px;background:#f8fafc;font-weight:bold;">Notes</td>
                 <td style="padding:8px 12px;">{notes or '—'}</td></tr>
           </table>
-          <a href="http://localhost:5173/alerts"
+          <a href="{_alerts_url()}"
              style="display:inline-block;background:#7c3aed;color:white;padding:10px 20px;
                     border-radius:6px;text-decoration:none;font-weight:bold;">
             View in Dashboard →

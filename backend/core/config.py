@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     GEMINI_CALLS_PER_USER_PER_HOUR: int = Field(default=20, ge=0)
     GEMINI_CALLS_PER_DAY: int = Field(default=200, ge=0)  # all users together
 
+    # Where the web app is served; used for links in emails
+    FRONTEND_URL: str = Field(default="http://localhost:5173")
+
     # ML Configuration
     ML_MODEL_PATH: str = Field(default="./ml/models/")
     MODEL_VERSION: str = Field(default="v1")
