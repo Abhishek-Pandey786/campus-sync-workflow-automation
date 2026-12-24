@@ -3,7 +3,6 @@ import PageHeader from "../components/ui/PageHeader";
 import { typeName } from "../components/ui/Badges";
 import { getRequests } from "../api/requests";
 import { getModelInfo } from "../api/predictions";
-import client from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { CheckCircle2, XCircle } from "lucide-react";
 
@@ -11,7 +10,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [requests, setRequests] = useState([]);
   const [modelInfo, setModelInfo] = useState(null);
-  const [apiOnline, setApiOnline] = useState(false);
+  const [apiOnline, setApiOnline] = useState(null); // null while checking
   const [loading, setLoading] = useState(true);
 
   // Greeting based on time of day
@@ -24,10 +23,13 @@ export default function DashboardPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [reqs, model, health] = await Promise.allSettled([
-          getRequests({ limit: 1000 }),
+        const requestsCall = getRequests({ limit: 1000 });
+        // Set the status as soon as this call settles, without waiting for the model info
+        requestsCall.then(() => setApiOnline(true), () => setApiOnline(false));
+
+        const [reqs, model] = await Promise.allSettled([
+          requestsCall,
           getModelInfo(),
-          client.get("/health"),
         ]);
 
         if (reqs.status === "fulfilled") {
@@ -37,7 +39,6 @@ export default function DashboardPage() {
           setRequests(data);
         }
         if (model.status === "fulfilled") setModelInfo(model.value);
-        if (health.status === "fulfilled") setApiOnline(true);
       } finally {
         setLoading(false);
       }
@@ -65,8 +66,8 @@ export default function DashboardPage() {
     <div className="ui space-y-4">
       <PageHeader eyebrow={today} title={`${greeting}, ${user?.full_name?.split(' ')[0] ?? 'Admin'}`}>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${apiOnline ? "bg-ok" : "bg-bad"}`} />
-          API {apiOnline ? "online" : "offline"}
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${apiOnline === null ? "bg-muted" : apiOnline ? "bg-ok" : "bg-bad"}`} />
+          {apiOnline === null ? "Checking API…" : apiOnline ? "API online" : "API offline"}
         </span>
         {modelInfo && <> · {modelInfo.model_type ?? "Logistic Regression"} model loaded</>}
       </PageHeader>
