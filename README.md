@@ -257,7 +257,7 @@ Set `SEED_ADMIN_EMAIL` and `SEED_STUDENT_EMAIL` to choose the email of the first
 cd backend
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime only: requirements.txt
 cp .env.example .env               # set SECRET_KEY and DATABASE_URL
 uvicorn main:app --reload --port 8000
 

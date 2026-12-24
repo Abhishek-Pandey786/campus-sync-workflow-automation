@@ -1,0 +1,18 @@
+# Everything for local development: the runtime set plus tests and tooling
+-r requirements.txt
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.4
+httpx==0.28.1
+
+# Model comparison, plotting and sample data (not needed by the server)
+xgboost==2.0.3
+matplotlib==3.8.2
+seaborn==0.13.2
+python-dateutil==2.8.2
+faker==22.6.0
+
+# Development Tools
+black==24.1.1
+flake8==7.0.0

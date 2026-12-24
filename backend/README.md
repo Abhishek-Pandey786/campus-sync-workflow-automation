@@ -6,7 +6,8 @@
 backend/
 ├── main.py             # FastAPI app, CORS, router registration
 ├── create_admin.py     # Create or promote an admin account
-├── requirements.txt
+├── requirements.txt     # runtime
+├── requirements-dev.txt # runtime + tests and tooling
 ├── api/                # auth, requests, workflows, predictions, alerts
 ├── core/               # config, security (JWT, bcrypt), dependencies, time helpers
 ├── db/                 # SQLAlchemy models and session
