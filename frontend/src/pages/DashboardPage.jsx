@@ -10,7 +10,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [requests, setRequests] = useState([]);
   const [modelInfo, setModelInfo] = useState(null);
-  const [apiOnline, setApiOnline] = useState(false);
+  const [apiOnline, setApiOnline] = useState(null); // null while checking
   const [loading, setLoading] = useState(true);
 
   // Greeting based on time of day
@@ -23,8 +23,12 @@ export default function DashboardPage() {
   useEffect(() => {
     const load = async () => {
       try {
+        const requestsCall = getRequests({ limit: 1000 });
+        // Set the status as soon as this call settles, without waiting for the model info
+        requestsCall.then(() => setApiOnline(true), () => setApiOnline(false));
+
         const [reqs, model] = await Promise.allSettled([
-          getRequests({ limit: 1000 }),
+          requestsCall,
           getModelInfo(),
         ]);
 
@@ -33,7 +37,6 @@ export default function DashboardPage() {
             ? reqs.value
             : (reqs.value?.items ?? []);
           setRequests(data);
-          setApiOnline(true);
         }
         if (model.status === "fulfilled") setModelInfo(model.value);
       } finally {
@@ -63,8 +66,8 @@ export default function DashboardPage() {
     <div className="ui space-y-4">
       <PageHeader eyebrow={today} title={`${greeting}, ${user?.full_name?.split(' ')[0] ?? 'Admin'}`}>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${apiOnline ? "bg-ok" : "bg-bad"}`} />
-          API {apiOnline ? "online" : "offline"}
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${apiOnline === null ? "bg-muted" : apiOnline ? "bg-ok" : "bg-bad"}`} />
+          {apiOnline === null ? "Checking API…" : apiOnline ? "API online" : "API offline"}
         </span>
         {modelInfo && <> · {modelInfo.model_type ?? "Logistic Regression"} model loaded</>}
       </PageHeader>
