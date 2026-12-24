@@ -2,6 +2,10 @@
 
 > Academic Service Request Workflow Automation with ML-based Delay Prediction
 
+**Live demo:** https://campussync-nu.vercel.app/
+
+The first load can take about a minute because the free server sleeps when it is idle.
+
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
