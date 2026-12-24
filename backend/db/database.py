@@ -14,6 +14,7 @@ engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,  # Test connection before using
     echo=settings.DEBUG,  # Log SQL queries in debug mode
+    hide_parameters=True,  # never log values such as emails or password hashes
 )
 
 # Create SessionLocal class

@@ -69,7 +69,7 @@ campus-sync-workflow-automation/
 
 ## API Reference
 
-31 endpoints across five routers, plus `/` and `/health` (33 in total). "Yes" means a valid token is required.
+32 endpoints across five routers, plus `/` and `/health` (34 in total). "Yes" means a valid token is required.
 
 ### Authentication (`/auth`)
 
@@ -81,6 +81,7 @@ campus-sync-workflow-automation/
 | PUT | `/auth/me` | Update current user details | Yes |
 | POST | `/auth/change-password` | Change user password | Yes |
 | POST | `/auth/logout` | Log out (the client discards the token) | Yes |
+| GET | `/auth/client-ip` | The address rate limits see (Admin only) | Yes |
 | GET | `/auth/users` | List all users (Admin only) | Yes |
 | GET | `/auth/users/{user_id}` | Get one user (Admin only) | Yes |
 | PUT | `/auth/users/{user_id}/activate` | Activate a user account | Yes |
@@ -173,6 +174,15 @@ campus-sync-workflow-automation/
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration time | `30` |
 | `ALLOWED_ORIGINS` | CORS origins | `http://localhost:5173` |
 | `ML_MODEL_PATH` | Path to saved ML artifacts | `./ml/models/` |
+| `TRUSTED_PROXY_HOPS` | Proxies in front of the app that append to `X-Forwarded-For`; `0` ignores the header. Start uvicorn with `--no-proxy-headers` when hosted | `0` |
+| `RATE_LIMIT_LOGIN_PER_MINUTE` | Login attempts per IP | `20` |
+| `RATE_LIMIT_LOGIN_ACCOUNT_PER_15_MIN` | Failed logins per account | `10` |
+| `RATE_LIMIT_REGISTER_PER_HOUR` | Sign-ups per IP | `20` |
+| `RATE_LIMIT_PASSWORD_PER_15_MIN` | Password change attempts per user | `5` |
+| `RATE_LIMIT_PREDICT_PER_MINUTE` | Predictions per user; each batch item counts | `60` |
+| `GEMINI_CALLS_PER_USER_PER_HOUR` | Gemini calls per user; after that the built-in text is used | `20` |
+| `GEMINI_CALLS_PER_DAY` | Gemini calls for all users together | `200` |
+| `FRONTEND_URL` | Web app address used in email links | `http://localhost:5173` |
 | `ALERT_AT_RISK_FRACTION` | Share of the SLA used before a request is flagged as at risk (between 0 and 1) | `0.75` |
 | `GEMINI_API_KEY` | Optional Google Gemini API key | `<your-key>` |
 | `GEMINI_MODEL` | Gemini model for explanations; set one your key can use | default in `core/config.py` |
@@ -249,7 +259,7 @@ Set `SEED_ADMIN_EMAIL` and `SEED_STUDENT_EMAIL` to choose the email of the first
 cd backend
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime only: requirements.txt
 cp .env.example .env               # set SECRET_KEY and DATABASE_URL
 uvicorn main:app --reload --port 8000
 
@@ -277,7 +287,7 @@ Tests use a temporary SQLite database and a throwaway key, so they need no `.env
 ## Known Limitations
 
 * Prototype trained on 1,200 synthetic requests. The offline test figures (accuracy 98.68%, F1 0.976) are inflated by target leakage: the label is total duration > SLA, and the features include SLA hours, the stage durations and their sum; handler workload was also generated from the outcome. They are not production performance and do not show that delays can be predicted at submission time.
-* No rate limiting is currently implemented on the API endpoints, making it susceptible to brute force or DoS if exposed publicly without an API gateway.
+* Rate limits cover login, sign-up, password change, predictions and Gemini calls only. They are held in memory, so they reset on restart and are not shared between instances; set a quota on the Gemini key as well. Someone who knows an email address can lock that account's login for 15 minutes.
 * Prediction needs stage durations that are only known after the work has happened.
 * Alerts count calendar hours since creation: weekends and time waiting on the student count against the SLA. Every scan emails every current alert again.
 * Deleting a request removes its history; there is no soft delete.

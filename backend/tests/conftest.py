@@ -22,6 +22,8 @@ from db.database import Base
 from db.models import User, UserRole
 from core.security import get_password_hash
 from core.dependencies import get_db
+from core.rate_limit import limiter
+from services import llm_service
 
 # ── Test database ──────────────────────────────────────────────────
 engine = create_engine(
@@ -42,9 +44,16 @@ def override_get_db():
 @pytest.fixture(scope="function", autouse=True)
 def setup_database():
     """Create all tables before each test; drop them after."""
+    limiter.reset()
     Base.metadata.create_all(bind=engine)
     yield
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def no_real_gemini(monkeypatch):
+    """A key in backend/.env must not make tests call the real API."""
+    monkeypatch.setattr(llm_service, "GEMINI_AVAILABLE", False)
 
 
 @pytest.fixture(scope="function")

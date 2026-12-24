@@ -3,13 +3,16 @@ Main FastAPI Application Entry Point
 Intelligent Workflow Automation and Delay Prediction System
 """
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import logging
 
 from core.config import settings
-from db.database import engine, Base
+from db.database import engine, Base, get_db
 
 # Import API routers
 from api import auth, requests, workflows, predictions, alerts
@@ -50,10 +53,11 @@ app = FastAPI(
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS.split(","),
+    allow_origins=settings.allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],  # the web app words the wait from it
 )
 
 
@@ -70,17 +74,25 @@ async def root():
 
 
 @app.get("/health", tags=["Health"])
-async def health_check():
-    """Detailed health check endpoint"""
+def health_check(db: Session = Depends(get_db)):
+    """Detailed health check endpoint; 503 if the database does not answer"""
     import os
     ml_model_loaded = os.path.exists("ml/models/best_model.pkl")
-    
-    return {
-        "status": "healthy",
-        "database": "connected",
+    try:
+        db.execute(text("SELECT 1"))
+        database = "connected"
+    except Exception as exc:
+        # The message can contain the connection string, so log the type only
+        logger.error("Health check: database unreachable (%s)", type(exc).__name__)
+        database = "unreachable"
+
+    body = {
+        "status": "healthy" if database == "connected" else "unhealthy",
+        "database": database,
         "api": "operational",
         "ml_model": "loaded" if ml_model_loaded else "not_loaded",
     }
+    return JSONResponse(body, status_code=200 if database == "connected" else 503)
 
 
 # API Routes

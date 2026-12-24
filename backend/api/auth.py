@@ -3,7 +3,7 @@ Authentication API Routes
 User registration, login, profile management
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from datetime import timedelta
@@ -19,6 +19,7 @@ from core.security import (
 )
 from core.dependencies import get_current_user, get_current_admin
 from core.config import settings
+from core.rate_limit import MINUTE, HOUR, client_ip, enforce, limiter
 
 router = APIRouter()
 
@@ -26,6 +27,7 @@ router = APIRouter()
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register_user(
     user_data: UserCreate,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
@@ -35,6 +37,8 @@ def register_user(
     - **password**: Strong password (min 8 chars, uppercase, lowercase, digit)
     - **full_name**: User's full name
     """
+    enforce((f"register:{client_ip(request)}", settings.RATE_LIMIT_REGISTER_PER_HOUR, HOUR))
+
     # Check if email already exists
     existing_user = db.query(User).filter(User.email == user_data.email).first()
     if existing_user:
@@ -70,6 +74,7 @@ def register_user(
 
 @router.post("/login", response_model=Token)
 def login(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
@@ -81,11 +86,18 @@ def login(
     - **username**: Email or username
     - **password**: User password
     """
+    enforce((f"login:{client_ip(request)}", settings.RATE_LIMIT_LOGIN_PER_MINUTE, MINUTE))
+
     # Try to find user by email or username
     user = db.query(User).filter(
         (User.email == form_data.username) | (User.username == form_data.username)
     ).first()
-    
+
+    # Counted before the password check, so parallel guesses cannot slip past;
+    # a successful login clears it
+    account = f"login-account:{user.id if user else form_data.username.strip().lower()}"
+    enforce((account, settings.RATE_LIMIT_LOGIN_ACCOUNT_PER_15_MIN, 15 * MINUTE))
+
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -108,6 +120,8 @@ def login(
             detail="User account is inactive"
         )
     
+    limiter.forget(account)
+
     # Create access token
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
@@ -182,6 +196,9 @@ def change_password(
     - **current_password**: Current password for verification
     - **new_password**: New strong password
     """
+    key = f"password:{current_user.id}"
+    enforce((key, settings.RATE_LIMIT_PASSWORD_PER_15_MIN, 15 * MINUTE))
+
     # Verify current password
     if not verify_password(password_data.current_password, current_user.hashed_password):
         raise HTTPException(
@@ -198,9 +215,23 @@ def change_password(
     
     # Update password
     current_user.hashed_password = get_password_hash(password_data.new_password)
+    limiter.forget(key)
     db.commit()
     
     return {"message": "Password updated successfully"}
+
+
+@router.get("/client-ip")
+def show_client_ip(request: Request, current_user: User = Depends(get_current_admin)):
+    """
+    Admin only: what the rate limiter sees, for setting TRUSTED_PROXY_HOPS.
+    """
+    return {
+        "limited_by": client_ip(request),
+        "peer": request.client.host if request.client else None,
+        "x_forwarded_for": request.headers.get("x-forwarded-for"),
+        "trusted_proxy_hops": settings.TRUSTED_PROXY_HOPS,
+    }
 
 
 @router.post("/logout", status_code=status.HTTP_200_OK)

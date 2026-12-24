@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     APP_NAME: str = Field(default="Workflow Automation System")
     APP_VERSION: str = Field(default="1.0.0")
     ENVIRONMENT: str = Field(default="development")
-    DEBUG: bool = Field(default=True)
+    DEBUG: bool = Field(default=False)  # True logs every SQL statement
     
     # Database Configuration
     DATABASE_URL: str = Field(
@@ -35,6 +35,25 @@ class Settings(BaseSettings):
         description="Comma-separated list of allowed origins"
     )
     
+    @property
+    def allowed_origins(self) -> list[str]:
+        """ALLOWED_ORIGINS as a list; browsers send origins without spaces or a trailing slash."""
+        origins = (origin.strip().rstrip("/") for origin in self.ALLOWED_ORIGINS.split(","))
+        return [origin for origin in origins if origin]
+
+    # Rate limits (in memory, per process)
+    TRUSTED_PROXY_HOPS: int = Field(default=0, ge=0)  # proxies that append to X-Forwarded-For
+    RATE_LIMIT_LOGIN_PER_MINUTE: int = Field(default=20, gt=0)  # per IP
+    RATE_LIMIT_LOGIN_ACCOUNT_PER_15_MIN: int = Field(default=10, gt=0)  # failed, per account
+    RATE_LIMIT_REGISTER_PER_HOUR: int = Field(default=20, gt=0)  # per IP
+    RATE_LIMIT_PASSWORD_PER_15_MIN: int = Field(default=5, gt=0)  # per user
+    RATE_LIMIT_PREDICT_PER_MINUTE: int = Field(default=60, gt=0)  # per user; batch counts each item
+    GEMINI_CALLS_PER_USER_PER_HOUR: int = Field(default=20, ge=0)
+    GEMINI_CALLS_PER_DAY: int = Field(default=200, ge=0)  # all users together
+
+    # Where the web app is served; used for links in emails
+    FRONTEND_URL: str = Field(default="http://localhost:5173")
+
     # ML Configuration
     ML_MODEL_PATH: str = Field(default="./ml/models/")
     MODEL_VERSION: str = Field(default="v1")
