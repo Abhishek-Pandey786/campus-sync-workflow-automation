@@ -3,7 +3,6 @@ import PageHeader from "../components/ui/PageHeader";
 import { typeName } from "../components/ui/Badges";
 import { getRequests } from "../api/requests";
 import { getModelInfo } from "../api/predictions";
-import client from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { CheckCircle2, XCircle } from "lucide-react";
 
@@ -24,10 +23,9 @@ export default function DashboardPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [reqs, model, health] = await Promise.allSettled([
+        const [reqs, model] = await Promise.allSettled([
           getRequests({ limit: 1000 }),
           getModelInfo(),
-          client.get("/health"),
         ]);
 
         if (reqs.status === "fulfilled") {
@@ -35,9 +33,9 @@ export default function DashboardPage() {
             ? reqs.value
             : (reqs.value?.items ?? []);
           setRequests(data);
+          setApiOnline(true);
         }
         if (model.status === "fulfilled") setModelInfo(model.value);
-        if (health.status === "fulfilled") setApiOnline(true);
       } finally {
         setLoading(false);
       }
